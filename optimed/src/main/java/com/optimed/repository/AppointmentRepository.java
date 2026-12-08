@@ -1,16 +1,20 @@
 package com.optimed.repository;
 
-import com.optimed.entity.*;
+import com.optimed.entity.Appointment;
+import com.optimed.entity.PatientProfile;
 import com.optimed.entity.enums.AppointmentStatus;
-import org.springframework.data.domain.*;
-import org.springframework.data.jpa.repository.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
@@ -34,11 +38,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<Appointment> findTop5ByPatientIdOrderByAppointmentDateDesc(UUID patientId);
 
     List<Appointment> findTop3ByOrderByIdDesc();
+
     Page<Appointment> findByPatientId(UUID patientId, Pageable pageable);
 
     Page<Appointment> findByDoctorId(UUID doctorId, Pageable pageable);
 
-    long countByAppointmentDate (LocalDate appointmentDate);
+    long countByAppointmentDate(LocalDate appointmentDate);
 
     @Query("SELECT a FROM Appointment a WHERE a.doctor.id = :doctorId " +
             "AND (:status IS NULL OR a.status = :status) " +
@@ -70,9 +75,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     List<PatientProfile> findPatientsByDoctor(@Param("doctorId") UUID doctorId);
 
     List<Appointment> findByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
+
     List<Appointment> findTop5ByDoctorEmailOrderByAppointmentDateDesc(String doctorEmail);
+
     boolean existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(UUID patientId, UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
+
     boolean existsByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
+
     List<Appointment> findByAppointmentDateBetween(LocalDate startDate, LocalDate endDate);
-    List<Appointment> findByAppointmentDate (LocalDate localDate);
+
+    List<Appointment> findByAppointmentDate(LocalDate localDate);
 }

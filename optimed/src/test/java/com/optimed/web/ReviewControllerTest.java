@@ -1,11 +1,15 @@
 package com.optimed.web;
 
 import com.optimed.TestSecurityConfig;
-import com.optimed.entity.*;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.Review;
 import com.optimed.service.ReviewService;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -13,13 +17,14 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ReviewController.class)
@@ -50,7 +55,7 @@ class ReviewControllerTest {
 
         patient = PatientProfile.builder()
                 .id(patientId)
-                .fullName ("Alice")
+                .fullName("Alice")
                 .build();
 
         review = Review.builder()
@@ -71,7 +76,7 @@ class ReviewControllerTest {
         mockMvc.perform(post("/reviews")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("doctorId", doctorId.toString())
-                        .param ("patientId", patientId.toString())
+                        .param("patientId", patientId.toString())
                         .param("comment", "Excellent doctor!")
                         .param("rating", "5"))
                 .andExpect(status().isOk())

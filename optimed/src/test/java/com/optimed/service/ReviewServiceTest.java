@@ -1,15 +1,23 @@
 package com.optimed.service;
 
 import com.optimed.dto.ReviewRequest;
-import com.optimed.entity.*;
-import com.optimed.repository.*;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.Review;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
+import com.optimed.repository.ReviewRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;

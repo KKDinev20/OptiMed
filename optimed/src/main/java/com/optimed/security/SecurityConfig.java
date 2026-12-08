@@ -5,19 +5,21 @@ import com.optimed.entity.enums.Role;
 import com.optimed.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.*;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.session.*;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import java.io.IOException;
-import java.util.*;
+import java.util.Collection;
+import java.util.Optional;
 
 @Configuration
 @EnableWebSecurity
@@ -25,6 +27,28 @@ import java.util.*;
 public class SecurityConfig {
 
     private final UserService userService;
+
+    protected static boolean authenticateUserRole(HttpServletResponse response, Collection<? extends GrantedAuthority> authorities) throws IOException {
+        for (GrantedAuthority authority : authorities) {
+            String role = authority.getAuthority();
+
+            switch (role) {
+                case "ROLE_ADMIN" -> {
+                    response.sendRedirect("/admin/dashboard");
+                    return true;
+                }
+                case "ROLE_DOCTOR" -> {
+                    response.sendRedirect("/doctor/dashboard");
+                    return true;
+                }
+                case "ROLE_PATIENT" -> {
+                    response.sendRedirect("/patient/dashboard");
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -44,7 +68,7 @@ public class SecurityConfig {
                         .permitAll()
                 )
                 .logout(logout -> logout
-                        .logoutRequestMatcher(new AntPathRequestMatcher ("/logout"))
+                        .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
                         .logoutSuccessUrl("/auth/login?logout")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
@@ -58,8 +82,6 @@ public class SecurityConfig {
                         .sessionRegistry(sessionRegistry())
                 );
 
-        http.csrf(AbstractHttpConfigurer::disable);
-
         return http.build();
     }
 
@@ -69,7 +91,7 @@ public class SecurityConfig {
             String username = authentication.getName();
             Optional<User> user = userService.findByUsername(username);
 
-            if (user.isPresent() && !user.get().isEnabled () && user.get().getRole() != Role.ADMIN) {
+            if (user.isPresent() && !user.get().isEnabled() && user.get().getRole() != Role.ADMIN) {
                 response.sendRedirect("/complete-profile");
                 return;
             }
@@ -82,33 +104,9 @@ public class SecurityConfig {
         };
     }
 
-
-
     @Bean
     public SessionRegistry sessionRegistry() {
         return new SessionRegistryImpl();
-    }
-
-    protected static boolean authenticateUserRole (HttpServletResponse response, Collection<? extends GrantedAuthority> authorities) throws IOException {
-        for (GrantedAuthority authority : authorities) {
-            String role = authority.getAuthority();
-
-            switch (role) {
-                case "ROLE_ADMIN" -> {
-                    response.sendRedirect ("/admin/dashboard");
-                    return true;
-                }
-                case "ROLE_DOCTOR" -> {
-                    response.sendRedirect ("/doctor/dashboard");
-                    return true;
-                }
-                case "ROLE_PATIENT" -> {
-                    response.sendRedirect ("/patient/dashboard");
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
 }

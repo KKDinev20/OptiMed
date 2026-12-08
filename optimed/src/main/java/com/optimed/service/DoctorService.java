@@ -2,14 +2,15 @@ package com.optimed.service;
 
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.EditDoctorRequest;
-import com.optimed.entity.*;
-import com.optimed.repository.*;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.repository.AppointmentRepository;
+import com.optimed.repository.DoctorRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -19,8 +20,8 @@ public class DoctorService {
     private final NotificationClient notificationClient;
 
 
-    public long countDoctors () {
-        return doctorRepository.count ();
+    public long countDoctors() {
+        return doctorRepository.count();
     }
 
     public Optional<DoctorProfile> findByUsername(String username) {
@@ -41,7 +42,7 @@ public class DoctorService {
         doctor.setSpecialization(request.getSpecialization());
         doctor.setExperienceYears(request.getExperienceYears());
         doctor.setBio(request.getBio());
-        doctor.setAvailableDays(request.getAvailableDays() != null ? new HashSet<> (request.getAvailableDays()) : new HashSet<>());
+        doctor.setAvailableDays(request.getAvailableDays() != null ? new HashSet<>(request.getAvailableDays()) : new HashSet<>());
         doctor.setContactInfo(request.getContactInfo());
         doctor.setAvailableTimeSlots(request.getAvailableTimeSlots());
 
@@ -53,7 +54,7 @@ public class DoctorService {
         doctorRepository.save(doctor);
     }
 
-    public DoctorProfile getById (UUID doctorId) {
+    public DoctorProfile getById(UUID doctorId) {
         return doctorRepository.getById(doctorId);
     }
 

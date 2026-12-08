@@ -1,0 +1,59 @@
+-------------------------------------------------------------------------------
+Test set: com.optimed.web.DoctorControllerTest
+-------------------------------------------------------------------------------
+Tests run: 12, Failures: 5, Errors: 0, Skipped: 0, Time elapsed: 1.073 s <<< FAILURE! -- in com.optimed.web.DoctorControllerTest
+com.optimed.web.DoctorControllerTest.shouldReturnDoctorSettingsPage -- Time elapsed: 0.048 s <<< FAILURE!
+java.lang.AssertionError: Model attribute 'doctor' expected:<EditDoctorRequest(fullName=Dr. Test, specialization=CARDIOLOGY, experienceYears=0, email=null, avatarFile=null, gender=null, bio=null, availableDays=null, availableTimeSlots=null, contactInfo=null, avatarUrl=/dashboard/img/default.png)> but was:<EditDoctorRequest(fullName=Dr. Test, specialization=CARDIOLOGY, experienceYears=0, email=doctor1@example.com, avatarFile=null, gender=null, bio=null, availableDays=null, availableTimeSlots=null, contactInfo=null, avatarUrl=null)>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.ModelResultMatchers.lambda$attribute$1(ModelResultMatchers.java:74)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.optimed.web.DoctorControllerTest.shouldReturnDoctorSettingsPage(DoctorControllerTest.java:192)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+
+com.optimed.web.DoctorControllerTest.shouldViewPatientDetails -- Time elapsed: 0.021 s <<< FAILURE!
+java.lang.AssertionError: View name expected:<doctor/patients/patient-details> but was:<error/error>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.ViewResultMatchers.lambda$name$1(ViewResultMatchers.java:69)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.optimed.web.DoctorControllerTest.shouldViewPatientDetails(DoctorControllerTest.java:219)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+
+com.optimed.web.DoctorControllerTest.shouldViewDoctorReviews -- Time elapsed: 0.026 s <<< FAILURE!
+java.lang.AssertionError: View name expected:<doctor/reviews> but was:<error/error>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.ViewResultMatchers.lambda$name$1(ViewResultMatchers.java:69)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.optimed.web.DoctorControllerTest.shouldViewDoctorReviews(DoctorControllerTest.java:231)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+
+com.optimed.web.DoctorControllerTest.shouldReturnDoctorAppointmentsPage -- Time elapsed: 0.028 s <<< FAILURE!
+java.lang.AssertionError: View name expected:<doctor/appointments/list-appointments> but was:<error/error>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.ViewResultMatchers.lambda$name$1(ViewResultMatchers.java:69)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.optimed.web.DoctorControllerTest.shouldReturnDoctorAppointmentsPage(DoctorControllerTest.java:116)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+
+com.optimed.web.DoctorControllerTest.shouldReturnDoctorDashboard -- Time elapsed: 0.016 s <<< FAILURE!
+java.lang.AssertionError: View name expected:<doctor/dashboard> but was:<error/error>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.ViewResultMatchers.lambda$name$1(ViewResultMatchers.java:69)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.optimed.web.DoctorControllerTest.shouldReturnDoctorDashboard(DoctorControllerTest.java:86)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+

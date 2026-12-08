@@ -3,18 +3,30 @@ package com.optimed.service;
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.AppointmentRequest;
 import com.optimed.entity.*;
-import com.optimed.entity.enums.*;
-import com.optimed.repository.*;
-import org.junit.jupiter.api.*;
+import com.optimed.entity.enums.AppointmentStatus;
+import com.optimed.entity.enums.Role;
+import com.optimed.entity.enums.Specialization;
+import com.optimed.repository.AppointmentRepository;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
-import java.time.*;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -68,7 +80,7 @@ class AppointmentServiceTests {
         );
         doctor = DoctorProfile.builder()
                 .id(doctorId)
-                .user (user)
+                .user(user)
                 .email("test@example.com")
                 .fullName("Dr. Smith")
                 .specialization(Specialization.CARDIOLOGY)

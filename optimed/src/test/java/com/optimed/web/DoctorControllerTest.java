@@ -3,27 +3,33 @@ package com.optimed.web;
 import com.optimed.TestSecurityConfig;
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.EditDoctorRequest;
-import com.optimed.entity.enums.Specialization;
-import com.optimed.service.*;
 import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
+import com.optimed.entity.enums.Specialization;
+import com.optimed.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.*;
-import java.util.*;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.UUID;
 
-import static org.hamcrest.Matchers.*;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(DoctorController.class)
@@ -58,7 +64,7 @@ class DoctorControllerTest {
     @BeforeEach
     void setUp() {
         doctorProfile = DoctorProfile.builder()
-                .fullName ("doctor1")
+                .fullName("doctor1")
                 .user(User.builder().email("doctor1@example.com").build())
                 .fullName("Dr. Test")
                 .specialization(Specialization.CARDIOLOGY)
@@ -66,7 +72,7 @@ class DoctorControllerTest {
 
         patientProfile = PatientProfile.builder()
                 .id(UUID.randomUUID())
-                .fullName ("Test Patient")
+                .fullName("Test Patient")
                 .build();
 
         appointment = Appointment.builder()
@@ -167,7 +173,7 @@ class DoctorControllerTest {
     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
     void shouldReturnErrorWhenAppointmentNotFound() throws Exception {
         UUID appointmentId = UUID.randomUUID();
-        when(appointmentService.getAppointmentById(appointmentId)).thenThrow(new NoSuchElementException ());
+        when(appointmentService.getAppointmentById(appointmentId)).thenThrow(new NoSuchElementException());
 
         mockMvc.perform(get("/doctor/appointments/{appointmentId}", appointmentId))
                 .andExpect(status().isOk())

@@ -9,5 +9,5 @@ import java.util.UUID;
 
 @Repository
 public interface PrescriptionRepository extends JpaRepository<Prescription, UUID> {
-    List<Prescription> findByPatientId (UUID patientId);
+    List<Prescription> findByPatientId(UUID patientId);
 }

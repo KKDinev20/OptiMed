@@ -1,0 +1,15 @@
+-------------------------------------------------------------------------------
+Test set: com.optimed.web.PatientControllerTest
+-------------------------------------------------------------------------------
+Tests run: 17, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.854 s <<< FAILURE! -- in com.optimed.web.PatientControllerTest
+com.optimed.web.PatientControllerTest.shouldGetAppointmentDetails -- Time elapsed: 0.037 s <<< FAILURE!
+java.lang.AssertionError: View name expected:<doctor/appointments/appointment-details> but was:<patient/appointments/appointment-details>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.web.servlet.result.ViewResultMatchers.lambda$name$1(ViewResultMatchers.java:69)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at com.optimed.web.PatientControllerTest.shouldGetAppointmentDetails(PatientControllerTest.java:401)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+

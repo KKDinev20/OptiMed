@@ -1,13 +1,16 @@
 package com.optimed.dto;
 
-import com.optimed.entity.*;
-import com.optimed.entity.enums.*;
+import com.optimed.entity.TimeSlot;
+import com.optimed.entity.enums.Gender;
+import com.optimed.entity.enums.Specialization;
 import jakarta.validation.constraints.*;
-import lombok.*;
+import lombok.Builder;
+import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.*;
-import java.util.*;
+import java.time.DayOfWeek;
+import java.util.List;
+import java.util.Set;
 
 @Data
 @Builder

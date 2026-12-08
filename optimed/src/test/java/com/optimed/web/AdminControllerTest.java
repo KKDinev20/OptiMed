@@ -1,6 +1,7 @@
 package com.optimed.web;
 
 import com.optimed.TestSecurityConfig;
+import com.optimed.client.NotificationClient;
 import com.optimed.dto.AppointmentRequest;
 import com.optimed.dto.UserRequest;
 import com.optimed.entity.*;
@@ -8,26 +9,31 @@ import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Role;
 import com.optimed.entity.enums.Specialization;
 import com.optimed.service.*;
-import com.optimed.client.NotificationClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.*;
 
-import java.time.*;
-import java.util.*;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AdminController.class)
@@ -293,6 +299,6 @@ class AdminControllerTest {
         mockMvc.perform(post("/admin/settings")
                         .param("username", "adminUser")
                         .param("email", "admin@example.com"))
-                .andExpect(status().is2xxSuccessful ());
+                .andExpect(status().is2xxSuccessful());
     }
 }

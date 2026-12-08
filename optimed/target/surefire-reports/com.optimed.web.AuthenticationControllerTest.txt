@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.optimed.web.AuthenticationControllerTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.752 s -- in com.optimed.web.AuthenticationControllerTest

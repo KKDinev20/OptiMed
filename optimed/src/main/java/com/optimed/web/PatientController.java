@@ -1,15 +1,19 @@
 package com.optimed.web;
 
 import com.optimed.client.NotificationClient;
-import com.optimed.dto.*;
+import com.optimed.dto.AppointmentRequest;
+import com.optimed.dto.DoctorRequest;
+import com.optimed.dto.EditPatientRequest;
+import com.optimed.dto.NotificationRequest;
 import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Specialization;
-import com.optimed.mapper.DoctorMapper;
 import com.optimed.mapper.PatientMapper;
 import com.optimed.service.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.http.HttpStatus;
@@ -28,6 +32,7 @@ import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/patient")
@@ -64,7 +69,6 @@ public class PatientController {
 
         return "patient/appointments/create";
     }
-
 
 
     @PostMapping("/appointments")
@@ -152,12 +156,15 @@ public class PatientController {
 
     @GetMapping("/doctors/{specialization}")
     @ResponseBody
-    public List<DoctorProfile> getDoctorsBySpecialization(@PathVariable Specialization specialization) {
-        return doctorProfileService.findDoctorsBySpecialization(specialization);
+    public List<DoctorRequest> getDoctorsBySpecialization(@PathVariable Specialization specialization) {
+        List<DoctorProfile> doctors = doctorProfileService.findDoctorsBySpecialization(specialization);
+        return doctors.stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/appointments")
-    public String getPatientAppointments (
+    public String getPatientAppointments(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String doctorName,
@@ -195,7 +202,7 @@ public class PatientController {
     public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId, Model model) {
         Appointment appointment = appointmentService.getAppointmentById(appointmentId);
 
-        model.addAttribute ("currentUserPage", "Reschedule");
+        model.addAttribute("currentUserPage", "Reschedule");
         model.addAttribute("appointment", appointment);
         return "patient/appointments/reschedule-appointment";
     }
@@ -205,10 +212,10 @@ public class PatientController {
         PatientProfile patientProfile = patientService.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("Patient not found"));
 
-        EditPatientRequest editPatientRequest = PatientMapper.mapToEditPatient (patientProfile);
+        EditPatientRequest editPatientRequest = PatientMapper.mapToEditPatient(patientProfile);
 
         model.addAttribute("patient", editPatientRequest);
-        model.addAttribute ("currentUserPage", "Settings");
+        model.addAttribute("currentUserPage", "Settings");
 
         model.addAttribute("specializations", Specialization.values());
 
@@ -217,6 +224,7 @@ public class PatientController {
 
     @GetMapping("/doctor/{doctorId}/available-time-slots")
     @ResponseBody
+    @PreAuthorize("hasRole('ROLE_PATIENT')")
     public List<TimeSlot> getDoctorAvailableTimeSlots(@PathVariable UUID doctorId) {
         DoctorProfile doctorProfile = doctorService.getById(doctorId);
         if (doctorProfile == null) {
@@ -266,8 +274,9 @@ public class PatientController {
         if (doctor == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found");
         }
-        User user = userService.findByUsername (principal.getName ()).orElseThrow ();
-        PatientProfile patient = patientService.findByUser (user).orElseThrow ();        List<Review> reviews = reviewService.getDoctorReviews(doctorId);
+        User user = userService.findByUsername(principal.getName()).orElseThrow();
+        PatientProfile patient = patientService.findByUser(user).orElseThrow();
+        List<Review> reviews = reviewService.getDoctorReviews(doctorId);
         model.addAttribute("doctor", doctor);
         model.addAttribute("reviews", reviews);
         model.addAttribute("currentUserPage", "Doctor Details");
@@ -303,11 +312,11 @@ public class PatientController {
     }
 
     @GetMapping("/medical-history")
-    public String listMedicalHistory(Model model,  Principal principal) {
-        User user = userService.findByUsername (principal.getName ()).orElseThrow ();
-        PatientProfile patient = patientService.findByUser (user).orElseThrow ();
+    public String listMedicalHistory(Model model, Principal principal) {
+        User user = userService.findByUsername(principal.getName()).orElseThrow();
+        PatientProfile patient = patientService.findByUser(user).orElseThrow();
 
-        UUID patientId = patient.getId ();
+        UUID patientId = patient.getId();
 
         List<Prescription> prescriptions = prescriptionService.getPrescriptionsForPatient(patientId);
         List<MedicalRecord> records = medicalRecordService.getRecordsForPatient(patientId);
@@ -319,4 +328,19 @@ public class PatientController {
         return "patient/medical-history";
     }
 
+    private DoctorRequest convertToDto(DoctorProfile doctor) {
+        DoctorRequest dto = new DoctorRequest();
+        dto.setId(doctor.getId());
+        dto.setFullName(doctor.getFullName());
+        dto.setSpecialization(doctor.getSpecialization());
+        dto.setExperienceYears(doctor.getExperienceYears());
+        dto.setEmail(doctor.getEmail());
+        dto.setGender(doctor.getGender());
+        dto.setBio(doctor.getBio());
+        dto.setAvailableDays(doctor.getAvailableDays());
+        dto.setAvailableTimeSlots(doctor.getAvailableTimeSlots());
+        dto.setContactInfo(doctor.getContactInfo());
+        dto.setAvatarUrl(doctor.getAvatarUrl());
+        return dto;
+    }
 }

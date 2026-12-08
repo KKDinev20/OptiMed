@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <div th:replace="~{dashboard_fragments/head :: head}"></div>
 <title>
     Settings
@@ -23,16 +23,20 @@
                     <div class="card-body px-4 py-4">
                         <p class="text-muted mb-4">Update your account information and preferences below</p>
 
-                        <form th:action="@{/admin/settings}" th:object="${userRequest}" method="post" class="needs-validation" novalidate>
+                        <form class="needs-validation" method="post" novalidate
+                              th:action="@{/admin/settings}" th:object="${userRequest}">
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <div class="form-group">
-                                        <label for="username" class="form-label fw-bold">Username</label>
+                                        <label class="form-label fw-bold" for="username">Username</label>
                                         <div class="input-group input-group-outline">
-                                            <input type="text" id="username" th:field="*{username}"
-                                                   class="form-control" th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''" required>
+                                            <input class="form-control" id="username" required
+                                                   th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''"
+                                                   th:field="*{username}"
+                                                   type="text">
                                         </div>
-                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">
+                                        <div class="invalid-feedback" th:errors="*{username}"
+                                             th:if="${#fields.hasErrors('username')}">
                                             Username is required.
                                         </div>
                                     </div>
@@ -40,12 +44,15 @@
 
                                 <div class="col-md-6 mb-4">
                                     <div class="form-group">
-                                        <label for="email" class="form-label fw-bold">Email Address</label>
+                                        <label class="form-label fw-bold" for="email">Email Address</label>
                                         <div class="input-group input-group-outline">
-                                            <input type="email" id="email" th:field="*{email}"
-                                                   class="form-control" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''" required>
+                                            <input class="form-control" id="email" required
+                                                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''"
+                                                   th:field="*{email}"
+                                                   type="email">
                                         </div>
-                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">
+                                        <div class="invalid-feedback" th:errors="*{email}"
+                                             th:if="${#fields.hasErrors('email')}">
                                             Please enter a valid email address.
                                         </div>
                                     </div>
@@ -55,13 +62,15 @@
                             <div class="row">
                                 <div class="col-md-6 mb-4">
                                     <div class="form-group">
-                                        <label for="password" class="form-label fw-bold">Password</label>
+                                        <label class="form-label fw-bold" for="password">Password</label>
                                         <div class="input-group input-group-outline">
-                                            <input type="password" id="password" th:field="*{password}"
-                                                   class="form-control" th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
-                                                   placeholder="Leave blank to keep current password">
+                                            <input class="form-control" id="password" placeholder="Leave blank to keep current password"
+                                                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
+                                                   th:field="*{password}"
+                                                   type="password">
                                         </div>
-                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">
+                                        <div class="invalid-feedback" th:errors="*{password}"
+                                             th:if="${#fields.hasErrors('password')}">
                                             Password must be at least 8 characters long.
                                         </div>
                                     </div>
@@ -70,8 +79,8 @@
 
                             <div class="row mt-4">
                                 <div class="col-12 d-flex justify-content-end">
-                                    <button type="button" class="btn btn-outline-secondary me-2">Cancel</button>
-                                    <button type="submit" class="btn bg-gradient-success px-5">Save Changes</button>
+                                    <button class="btn btn-outline-secondary me-2" type="button">Cancel</button>
+                                    <button class="btn bg-gradient-success px-5" type="submit">Save Changes</button>
                                 </div>
                             </div>
                         </form>
@@ -86,13 +95,13 @@
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 
 <script>
-    (function() {
+    (function () {
         'use strict';
 
         var forms = document.querySelectorAll('.needs-validation');
 
-        Array.prototype.slice.call(forms).forEach(function(form) {
-            form.addEventListener('submit', function(event) {
+        Array.prototype.slice.call(forms).forEach(function (form) {
+            form.addEventListener('submit', function (event) {
                 if (!form.checkValidity()) {
                     event.preventDefault();
                     event.stopPropagation();

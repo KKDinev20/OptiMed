@@ -27,6 +27,28 @@ public class TestSecurityConfig {
 
     private UserService userService;
 
+    protected static boolean authenticateUserRole(HttpServletResponse response, Collection<? extends GrantedAuthority> authorities) throws IOException {
+        for (GrantedAuthority authority : authorities) {
+            String role = authority.getAuthority();
+
+            switch (role) {
+                case "ROLE_ADMIN" -> {
+                    response.sendRedirect("/admin/dashboard");
+                    return true;
+                }
+                case "ROLE_DOCTOR" -> {
+                    response.sendRedirect("/doctor/dashboard");
+                    return true;
+                }
+                case "ROLE_PATIENT" -> {
+                    response.sendRedirect("/patient/dashboard");
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -45,7 +67,7 @@ public class TestSecurityConfig {
                         .permitAll()
                 )
                 .logout(logout -> logout
-                        .logoutRequestMatcher(new AntPathRequestMatcher ("/logout"))
+                        .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
                         .logoutSuccessUrl("/auth/login?logout")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
@@ -70,7 +92,7 @@ public class TestSecurityConfig {
             String username = authentication.getName();
             Optional<User> user = userService.findByUsername(username);
 
-            if (user.isPresent() && !user.get().isEnabled () && user.get().getRole() != Role.ADMIN) {
+            if (user.isPresent() && !user.get().isEnabled() && user.get().getRole() != Role.ADMIN) {
                 response.sendRedirect("/complete-profile");
                 return;
             }
@@ -83,32 +105,8 @@ public class TestSecurityConfig {
         };
     }
 
-
-
     @Bean
     public SessionRegistry sessionRegistry() {
-        return new SessionRegistryImpl ();
-    }
-
-    protected static boolean authenticateUserRole (HttpServletResponse response, Collection<? extends GrantedAuthority> authorities) throws IOException {
-        for (GrantedAuthority authority : authorities) {
-            String role = authority.getAuthority();
-
-            switch (role) {
-                case "ROLE_ADMIN" -> {
-                    response.sendRedirect ("/admin/dashboard");
-                    return true;
-                }
-                case "ROLE_DOCTOR" -> {
-                    response.sendRedirect ("/doctor/dashboard");
-                    return true;
-                }
-                case "ROLE_PATIENT" -> {
-                    response.sendRedirect ("/patient/dashboard");
-                    return true;
-                }
-            }
-        }
-        return false;
+        return new SessionRegistryImpl();
     }
 }

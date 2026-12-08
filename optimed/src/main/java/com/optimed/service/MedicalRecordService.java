@@ -1,13 +1,16 @@
 package com.optimed.service;
 
 import com.optimed.dto.MedicalRecordRequest;
-import com.optimed.entity.*;
-import com.optimed.repository.*;
+import com.optimed.entity.MedicalRecord;
+import com.optimed.entity.PatientProfile;
+import com.optimed.repository.MedicalRecordRepository;
+import com.optimed.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor

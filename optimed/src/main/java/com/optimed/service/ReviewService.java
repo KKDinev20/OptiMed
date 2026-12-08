@@ -1,13 +1,18 @@
 package com.optimed.service;
 
 import com.optimed.dto.ReviewRequest;
-import com.optimed.entity.*;
-import com.optimed.repository.*;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.Review;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
+import com.optimed.repository.ReviewRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor

@@ -2,11 +2,16 @@ package com.optimed.service;
 
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.AppointmentRequest;
-import com.optimed.entity.*;
+import com.optimed.entity.Appointment;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
 import com.optimed.entity.enums.AppointmentStatus;
-import com.optimed.repository.*;
+import com.optimed.repository.AppointmentRepository;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -22,8 +27,8 @@ public class AppointmentService {
     private final PatientRepository patientRepository;
     private final NotificationClient notificationClient;
 
-    public long countAppointments () {
-        return appointmentRepository.count ();
+    public long countAppointments() {
+        return appointmentRepository.count();
     }
 
     public Page<Appointment> getAppointmentsByPatientId(UUID patientId, Pageable pageable,
@@ -40,8 +45,8 @@ public class AppointmentService {
         return appointmentRepository.countByStatus(status);
     }
 
-    public Page<Appointment> getAllAppointments (Pageable pageable) {
-        return appointmentRepository.findAll (pageable);
+    public Page<Appointment> getAllAppointments(Pageable pageable) {
+        return appointmentRepository.findAll(pageable);
     }
 
     public Map<String, Long> countAppointmentsByStatus() {
@@ -119,11 +124,11 @@ public class AppointmentService {
 
 
     public long getCanceledAppointments() {
-        return appointmentRepository.countByStatus (AppointmentStatus.CANCELED);
+        return appointmentRepository.countByStatus(AppointmentStatus.CANCELED);
     }
 
     public long getBookedAppointments() {
-        return appointmentRepository.countByStatus (AppointmentStatus.BOOKED);
+        return appointmentRepository.countByStatus(AppointmentStatus.BOOKED);
     }
 
     public long getTodaysAppointments() {
@@ -175,7 +180,7 @@ public class AppointmentService {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
 
 
-        return appointmentRepository.findByAppointmentDateBetween (tomorrow, tomorrow);
+        return appointmentRepository.findByAppointmentDateBetween(tomorrow, tomorrow);
     }
 
     public Page<Appointment> searchAppointments(UUID doctorId, AppointmentStatus status, String patientName, LocalDate startDate, LocalDate endDate, Pageable pageable) {
@@ -201,7 +206,7 @@ public class AppointmentService {
     }
 
 
-    public List<Appointment> getRecentAppointments () {
+    public List<Appointment> getRecentAppointments() {
         return appointmentRepository.findTop3ByOrderByIdDesc();
     }
 
@@ -220,11 +225,11 @@ public class AppointmentService {
         return existingAppointments.isEmpty();
     }
 
-    public Appointment getAppointmentById (UUID appointmentId) {
+    public Appointment getAppointmentById(UUID appointmentId) {
         return appointmentRepository.findById(appointmentId).orElseThrow();
     }
 
     public void deleteAppointment(UUID appointmentId) {
-        appointmentRepository.deleteById (appointmentId);
+        appointmentRepository.deleteById(appointmentId);
     }
 }

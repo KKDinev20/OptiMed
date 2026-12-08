@@ -1,6 +1,7 @@
 package com.optimed.web;
 
-import com.optimed.dto.*;
+import com.optimed.dto.DoctorRequest;
+import com.optimed.dto.PatientRequest;
 import com.optimed.entity.User;
 import com.optimed.entity.enums.Role;
 import com.optimed.service.UserService;
@@ -10,7 +11,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 @RequestMapping("/complete-profile")
@@ -44,7 +45,7 @@ public class ProfileCompletionController {
             doctorRequest.setAvatarUrl("/dashboard/img/default.png");
         }
 
-        userService.completeDoctorProfile (userDetails.getUsername(), doctorRequest);
+        userService.completeDoctorProfile(userDetails.getUsername(), doctorRequest);
         return "redirect:/doctor/dashboard";
     }
 

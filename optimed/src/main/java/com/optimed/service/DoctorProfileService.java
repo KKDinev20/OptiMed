@@ -44,7 +44,6 @@ public class DoctorProfileService {
     }
 
 
-
     public DoctorProfile getDoctorById(UUID doctorId) {
         return doctorProfileRepository.findById(doctorId)
                 .orElseThrow(() -> new EntityNotFoundException("Doctor not found"));

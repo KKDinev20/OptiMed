@@ -1,0 +1,12 @@
+-------------------------------------------------------------------------------
+Test set: com.optimed.service.UserServiceTests
+-------------------------------------------------------------------------------
+Tests run: 16, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.140 s <<< FAILURE! -- in com.optimed.service.UserServiceTests
+com.optimed.service.UserServiceTests.testCompleteDoctorProfile_UpdatesProfileSuccessfully -- Time elapsed: 0.009 s <<< ERROR!
+java.lang.NullPointerException: Cannot invoke "com.optimed.dto.DoctorRequest.getFullName()" because "request" is null
+	at com.optimed.service.UserService.completeDoctorProfile(UserService.java:98)
+	at com.optimed.service.UserServiceTests.testCompleteDoctorProfile_UpdatesProfileSuccessfully(UserServiceTests.java:249)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+

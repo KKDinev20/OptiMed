@@ -1,6 +1,7 @@
 package com.optimed.dto;
 
 import lombok.Data;
+
 import java.util.Map;
 
 @Data

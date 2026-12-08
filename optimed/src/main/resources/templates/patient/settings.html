@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <div th:replace="~{dashboard_fragments/head :: head}"></div>
 <title>
     Settings
 </title>
 
 <body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2" id="sidenav-main">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
+       id="sidenav-main">
     <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
 </aside>
 
@@ -24,50 +25,53 @@
                     </div>
 
                     <div class="card-body px-5 py-4">
-                        <form th:action="@{/patient/settings}" th:object="${patient}" method="post" enctype="multipart/form-data">
+                        <form enctype="multipart/form-data" method="post" th:action="@{/patient/settings}"
+                              th:object="${patient}">
                             <div class="text-center mb-4">
-                                <div id="preview" class="border rounded-circle overflow-hidden d-flex align-items-center justify-content-center"
+                                <div class="border rounded-circle overflow-hidden d-flex align-items-center justify-content-center"
+                                     id="preview"
                                      style="width: 120px; height: 120px; background-color: #f5f5f5; margin: 0 auto; box-shadow: 0 5px 15px rgba(30,118,233,0.2);">
-                                    <img th:src="*{avatarUrl}" id="avatarPreview" class="rounded-circle img-fluid" width="100" height="100" alt="Patient Avatar">
+                                    <img alt="Patient Avatar" class="rounded-circle img-fluid" height="100"
+                                         id="avatarPreview" th:src="*{avatarUrl}" width="100">
                                 </div>
-                                <label for="avatarFile" class="btn btn-outline-primary btn-sm mt-3">
+                                <label class="btn btn-outline-primary btn-sm mt-3" for="avatarFile">
                                     <i class="fas fa-upload me-2"></i>Upload Photo
                                 </label>
-                                <input type="file" id="avatarFile" name="avatarFile" class="d-none" accept="image/*"/>
+                                <input accept="image/*" class="d-none" id="avatarFile" name="avatarFile" type="file"/>
                                 <small class="d-block mt-1 text-secondary">JPG, PNG or JPEG only</small>
                             </div>
 
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Full Name</label>
-                                    <input type="text" th:field="*{fullName}" class="form-control" required/>
+                                    <input class="form-control" required th:field="*{fullName}" type="text"/>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Date of Birth</label>
-                                    <input type="date" th:field="*{dateOfBirth}" class="form-control" required/>
+                                    <input class="form-control" required th:field="*{dateOfBirth}" type="date"/>
                                 </div>
                             </div>
 
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Email</label>
-                                    <input type="email" th:field="*{email}" class="form-control" required/>
+                                    <input class="form-control" required th:field="*{email}" type="email"/>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Phone Number</label>
-                                    <input type="text" th:field="*{phoneNumber}" class="form-control" required/>
+                                    <input class="form-control" required th:field="*{phoneNumber}" type="text"/>
                                 </div>
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label">Address</label>
-                                <textarea th:field="*{address}" class="form-control" rows="2" required></textarea>
+                                <textarea class="form-control" required rows="2" th:field="*{address}"></textarea>
                             </div>
 
                             <div class="text-center mt-4">
-                                <button type="submit" class="btn bg-gradient-dark btn-lg w-100">
+                                <button class="btn bg-gradient-dark btn-lg w-100" type="submit">
                                     Save Changes
                                 </button>
                             </div>
@@ -84,11 +88,11 @@
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 
 <script>
-    document.getElementById("avatarFile").addEventListener("change", function(event) {
+    document.getElementById("avatarFile").addEventListener("change", function (event) {
         const file = event.target.files[0];
         if (file) {
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = function (e) {
                 document.getElementById("avatarPreview").src = e.target.result;
             };
             reader.readAsDataURL(file);

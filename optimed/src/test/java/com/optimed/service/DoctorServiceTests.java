@@ -2,16 +2,21 @@ package com.optimed.service;
 
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.EditDoctorRequest;
-import com.optimed.entity.*;
+import com.optimed.entity.Appointment;
+import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.enums.Specialization;
-import com.optimed.repository.*;
-import org.junit.jupiter.api.*;
+import com.optimed.repository.AppointmentRepository;
+import com.optimed.repository.DoctorRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.*;
-import java.util.*;
+import java.time.LocalTime;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;

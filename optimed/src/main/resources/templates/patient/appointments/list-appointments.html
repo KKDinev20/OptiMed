@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <div th:replace="~{dashboard_fragments/head :: head}"></div>
 <title>
     Appointments
@@ -14,10 +14,10 @@
     <div th:replace="~{patient/fragments/navbar :: navbar}"></div>
     <div class="container-fluid py-2">
         <div class="row">
-            <div th:if="${error}" class="alert alert-danger">
+            <div class="alert alert-danger" th:if="${error}">
                 <span th:text="${error}"></span>
             </div>
-            <div th:if="${success}" class="alert alert-success">
+            <div class="alert alert-success" th:if="${success}">
                 <span th:text="${success}"></span>
             </div>
             <div class="col-12">
@@ -30,22 +30,22 @@
 
                     <div class="card-body px-0 pb-2">
                         <div class="card-body px-0 pb-2">
-                            <form method="get" action="/patient/appointments" class="row g-2 px-3 pb-3">
+                            <form action="/patient/appointments" class="row g-2 px-3 pb-3" method="get">
                                 <div class="col-md-4">
                                     <input
-                                            type="text"
+                                            aria-label="Doctor name search"
+                                            class="form-control border-2 rounded-3 shadow-sm"
                                             name="doctorName"
-                                    placeholder="Search by doctor name"
-                                    class="form-control border-2 rounded-3 shadow-sm"
-                                    aria-label="Doctor name search"
+                                            placeholder="Search by doctor name"
+                                            type="text"
                                     >
                                 </div>
 
                                 <div class="col-md-2">
                                     <select
-                                            name="status"
-                                            class="form-select border-2 rounded-3 shadow-sm"
                                             aria-label="Appointment status filter"
+                                            class="form-select border-2 rounded-3 shadow-sm"
+                                            name="status"
                                     >
                                         <option value="">All</option>
                                         <option value="BOOKED">Booked</option>
@@ -57,27 +57,27 @@
                                 <div class="col-md-3">
                                     <div class="d-flex gap-2">
                                         <input
-                                                type="date"
-                                                name="startDate"
-                                                class="form-control border-2 rounded-3 shadow-sm"
-                                                placeholder="From date"
                                                 aria-label="Start date filter"
+                                                class="form-control border-2 rounded-3 shadow-sm"
+                                                name="startDate"
+                                                placeholder="From date"
+                                                type="date"
                                         >
                                         <input
-                                                type="date"
-                                                name="endDate"
-                                                class="form-control border-2 rounded-3 shadow-sm"
-                                                placeholder="To date"
                                                 aria-label="End date filter"
+                                                class="form-control border-2 rounded-3 shadow-sm"
+                                                name="endDate"
+                                                placeholder="To date"
+                                                type="date"
                                         >
                                     </div>
                                 </div>
 
                                 <div class="col-md-3 d-flex justify-content-end align-items-center">
                                     <button
-                                            type="submit"
-                                            class="btn btn-primary rounded-3 px-4 hover-shadow"
                                             aria-label="Apply filters"
+                                            class="btn btn-primary rounded-3 px-4 hover-shadow"
+                                            type="submit"
                                     >
                                         Search
                                     </button>
@@ -115,11 +115,12 @@
                                     <td>
                                         <div class="d-flex px-2 py-1">
                                             <div>
-                                                <img th:src="${appointment.doctor.avatarUrl ?: '/assets/img/default-avatar.png'}"
-                                                     class="avatar avatar-sm me-3 border-radius-lg" alt="doctor">
+                                                <img alt="doctor"
+                                                     class="avatar avatar-sm me-3 border-radius-lg" th:src="${appointment.doctor.avatarUrl ?: '/assets/img/default-avatar.png'}">
                                             </div>
                                             <div class="d-flex flex-column justify-content-center">
-                                                <h6 class="mb-0 text-sm" th:text="${appointment.doctor.fullName}">Dr. John Doe</h6>
+                                                <h6 class="mb-0 text-sm" th:text="${appointment.doctor.fullName}">Dr.
+                                                    John Doe</h6>
                                                 <p class="text-xs text-secondary mb-0"
                                                    th:text="${appointment.doctor.specialization}">Cardiologist</p>
                                             </div>
@@ -129,7 +130,8 @@
                                     <!-- Date -->
                                     <td>
                                         <p class="text-xs font-weight-bold mb-0"
-                                           th:text="${#temporals.format(appointment.appointmentDate, 'yyyy-MM-dd')}">2023-12-15</p>
+                                           th:text="${#temporals.format(appointment.appointmentDate, 'yyyy-MM-dd')}">
+                                            2023-12-15</p>
                                     </td>
 
                                     <!-- Time -->
@@ -148,26 +150,30 @@
 
                                     <td class="align-middle text-center">
                                         <div class="dropdown">
-                                            <button class="btn btn-secondary" type="button"
+                                            <button aria-expanded="false" class="btn btn-secondary"
                                                     data-bs-toggle="dropdown"
-                                                    aria-expanded="false">
+                                                    type="button">
                                                 Actions
                                             </button>
-                                            <ul class="dropdown-menu" aria-labelledby="actionsDropdown">
+                                            <ul aria-labelledby="actionsDropdown" class="dropdown-menu">
                                                 <li>
-                                                    <a th:href="@{/patient/appointments/{id}(id=${appointment.id})}" class="dropdown-item">
+                                                    <a class="dropdown-item"
+                                                       th:href="@{/patient/appointments/{id}(id=${appointment.id})}">
                                                         View Details
                                                     </a>
                                                 </li>
                                                 <li th:if="${appointment.status != appointment.status.CANCELED}">
-                                                    <form th:action="@{/patient/cancel-appointment/{id}(id=${appointment.id})}"
-                                                          method="post">
-                                                        <button type="submit" class="dropdown-item">Cancel</button>
+                                                    <form method="post"
+                                                          th:action="@{/patient/cancel-appointment/{id}(id=${appointment.id})}">
+                                                        <button class="dropdown-item" type="submit">Cancel</button>
                                                     </form>
                                                 </li>
                                                 <li th:if="${appointment.status == appointment.status.CONFIRMED}">
-                                                    <form th:action="@{/patient/appointments/{appointmentId}/reschedule(appointmentId=${appointment.id})}" method="get">
-                                                        <button type="submit" class="dropdown-item text-warning">Reschedule</button>
+                                                    <form method="get"
+                                                          th:action="@{/patient/appointments/{appointmentId}/reschedule(appointmentId=${appointment.id})}">
+                                                        <button class="dropdown-item text-warning" type="submit">
+                                                            Reschedule
+                                                        </button>
                                                     </form>
                                                 </li>
                                             </ul>
@@ -183,23 +189,26 @@
                             <nav aria-label="Page navigation">
                                 <ul class="pagination">
                                     <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
-                                        <a class="page-link" th:href="@{/patient/appointments(page=${currentPage - 1}, size=${size})}"
-                                           aria-label="Previous">
+                                        <a aria-label="Previous"
+                                           class="page-link"
+                                           th:href="@{/patient/appointments(page=${currentPage - 1}, size=${size})}">
                                             <span aria-hidden="true">&laquo;</span>
                                         </a>
                                     </li>
 
                                     <!-- Page Numbers -->
-                                    <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
-                                        th:classappend="${i == currentPage ? 'active' : ''}">
+                                    <li class="page-item" th:classappend="${i == currentPage ? 'active' : ''}"
+                                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
                                         <a class="page-link"
                                            th:href="@{/patient/appointments(page=${i}, size=${size})}"
                                            th:text="${i + 1}"></a>
                                     </li>
 
-                                    <li class="page-item" th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
-                                        <a class="page-link" th:href="@{/patient/appointments(page=${currentPage + 1}, size=${size})}"
-                                           aria-label="Next">
+                                    <li class="page-item"
+                                        th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
+                                        <a aria-label="Next"
+                                           class="page-link"
+                                           th:href="@{/patient/appointments(page=${currentPage + 1}, size=${size})}">
                                             <span aria-hidden="true">&raquo;</span>
                                         </a>
                                     </li>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <div th:replace="~{dashboard_fragments/head :: head}"></div>
 <title>
     Appointments
@@ -21,8 +21,8 @@
                         </div>
                     </div>
                     <div class="card-body px-0 pb-2">
-                        <form method="get" action="/doctor/appointments">
-                            <input type="text" name="patientName" placeholder="Search by patient name">
+                        <form action="/doctor/appointments" method="get">
+                            <input name="patientName" placeholder="Search by patient name" type="text">
                             <select name="status">
                                 <option value="">All</option>
                                 <option value="PENDING">Pending</option>
@@ -30,8 +30,8 @@
                                 <option value="CANCELED">Canceled</option>
                                 <option value="RESCHEDULED">Rescheduled</option>
                             </select>
-                            <input type="date" name="startDate">
-                            <input type="date" name="endDate">
+                            <input name="startDate" type="date">
+                            <input name="endDate" type="date">
                             <button type="submit">Search</button>
                         </form>
 
@@ -55,8 +55,8 @@
                                     <td>
                                         <div class="d-flex px-2 py-1">
                                             <div>
-                                                <img src="../assets/img/team-3.jpg"
-                                                     class="avatar avatar-sm me-3 border-radius-lg" alt="patient">
+                                                <img alt="patient"
+                                                     class="avatar avatar-sm me-3 border-radius-lg" src="../assets/img/team-3.jpg">
                                             </div>
                                             <div class="d-flex flex-column justify-content-center">
                                                 <h6 class="mb-0 text-sm" th:text="${appointment.patient.fullName}">Jane
@@ -70,28 +70,32 @@
                                     </td>
                                     <td class="align-middle text-center">
                                         <div class="dropdown">
-                                            <button class="btn btn-secondary dropdown-toggle" type="button"
+                                            <button aria-expanded="false" class="btn btn-secondary dropdown-toggle"
                                                     data-bs-toggle="dropdown"
-                                                    aria-expanded="false">
+                                                    type="button">
                                                 <i class="material-symbols-rounded">more_vert</i>
                                             </button>
-                                            <ul class="dropdown-menu" aria-labelledby="actionsDropdown">
+                                            <ul aria-labelledby="actionsDropdown" class="dropdown-menu">
                                                 <li>
-                                                    <form method="post" action="/doctor/appointments/{appointmentId}/approve">
+                                                    <form action="/doctor/appointments/{appointmentId}/approve"
+                                                          method="post">
                                                         <button type="submit">Approve</button>
                                                     </form>
-                                                    <form method="post" action="/doctor/appointments/{appointmentId}/reject">
+                                                    <form action="/doctor/appointments/{appointmentId}/reject"
+                                                          method="post">
                                                         <button type="submit">Reject</button>
                                                     </form>
                                                 </li>
                                                 <li>
-                                                    <form method="post" action="/doctor/appointments/{appointmentId}/cancel">
+                                                    <form action="/doctor/appointments/{appointmentId}/cancel"
+                                                          method="post">
                                                         <button type="submit">Cancel</button>
                                                     </form>
 
-                                                    <form method="post" action="/doctor/appointments/{appointmentId}/reschedule">
-                                                        <input type="date" name="newDate" required>
-                                                        <input type="time" name="newTime" required>
+                                                    <form action="/doctor/appointments/{appointmentId}/reschedule"
+                                                          method="post">
+                                                        <input name="newDate" required type="date">
+                                                        <input name="newTime" required type="time">
                                                         <button type="submit">Reschedule</button>
                                                     </form>
 

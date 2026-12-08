@@ -1,13 +1,13 @@
 package com.optimed.scheduler;
 
-import com.optimed.entity.*;
+import com.optimed.entity.Appointment;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.*;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Component

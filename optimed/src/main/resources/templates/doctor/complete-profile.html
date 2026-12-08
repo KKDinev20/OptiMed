@@ -15,23 +15,27 @@
                     <div class="card z-index-0 fadeIn3 fadeInBottom">
                         <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
                             <div class="bg-gradient-primary shadow-primary border-radius-lg py-3 pe-1">
-                                <h4 class="text-white font-weight-bolder text-center mt-2 mb-0">Complete Your Profile</h4>
-                                <p class="text-white text-center text-sm mb-0">Please provide your personal information</p>
+                                <h4 class="text-white font-weight-bolder text-center mt-2 mb-0">Complete Your
+                                    Profile</h4>
+                                <p class="text-white text-center text-sm mb-0">Please provide your personal
+                                    information</p>
                             </div>
                         </div>
                         <div class="card-body p-4">
-                            <form th:action="@{/complete-profile/doctor}" method="post" enctype="multipart/form-data" th:object="${doctorRequest}">
+                            <form enctype="multipart/form-data" method="post" th:action="@{/complete-profile/doctor}"
+                                  th:object="${doctorRequest}">
                                 <!-- Profile Picture Upload -->
                                 <div class="text-center mb-4">
                                     <div id="preview"
                                          style="width: 100px; height: 100px; border-radius: 50%; background-color: #f5f5f5; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 5px 15px rgba(233, 30, 99, 0.2);">
                                         <i class="fas fa-user text-primary opacity-6" style="font-size: 30px;"></i>
                                     </div>
-                                    <label for="avatarFile" class="btn btn-outline-primary btn-sm mt-3" style="font-size: 0.8rem;">
+                                    <label class="btn btn-outline-primary btn-sm mt-3" for="avatarFile"
+                                           style="font-size: 0.8rem;">
                                         <i class="fas fa-upload me-2"></i>Upload Photo
                                     </label>
-                                    <input type="file" id="avatarFile" name="avatarFile" class="d-none" accept="image/*"
-                                           onchange="previewImage(this)"/>
+                                    <input accept="image/*" class="d-none" id="avatarFile" name="avatarFile" onchange="previewImage(this)"
+                                           type="file"/>
                                     <small class="d-block mt-1 text-secondary">JPG, PNG or JPEG only</small>
                                 </div>
 
@@ -39,7 +43,7 @@
                                     <div class="col-12 mb-3">
                                         <div class="input-group input-group-outline">
                                             <label class="form-label">Full Name</label>
-                                            <input type="text" th:field="*{fullName}" class="form-control" required/>
+                                            <input class="form-control" required th:field="*{fullName}" type="text"/>
                                         </div>
                                     </div>
                                 </div>
@@ -49,9 +53,9 @@
                                     <div class="col-md-6 mb-3">
                                         <div class="input-group input-group-static mb-4">
                                             <label class="ms-0">Specialization</label>
-                                            <select th:field="*{specialization}" class="form-control required">
+                                            <select class="form-control required" th:field="*{specialization}">
                                                 <option th:each="spec : ${T(com.optimed.entity.enums.Specialization).values()}"
-                                                        th:value="${spec}" th:text="${spec}">
+                                                        th:text="${spec}" th:value="${spec}">
                                                 </option>
                                             </select>
                                         </div>
@@ -60,7 +64,8 @@
                                     <div class="col-md-6 mb-3">
                                         <div class="input-group input-group-static mb-4">
                                             <label class="ms-0">Years of Experience</label>
-                                            <input type="number" th:field="*{experienceYears}" class="form-control" required/>
+                                            <input class="form-control" required th:field="*{experienceYears}"
+                                                   type="number"/>
                                         </div>
                                     </div>
                                 </div>
@@ -69,7 +74,7 @@
                                     <div class="col-md-6 mb-3">
                                         <div class="input-group input-group-static mb-4">
                                             <label class="ms-0">Gender</label>
-                                            <select th:field="*{gender}" class="form-control" required>
+                                            <select class="form-control" required th:field="*{gender}">
                                                 <option value="MALE">Male</option>
                                                 <option value="FEMALE">Female</option>
                                                 <option value="OTHER">Other</option>
@@ -80,7 +85,8 @@
                                     <div class="col-md-6 mb-3">
                                         <div class="input-group input-group-static mb-4">
                                             <label class="ms-0">Bio</label>
-                                            <textarea th:field="*{bio}" class="form-control" rows="3" required></textarea>
+                                            <textarea class="form-control" required rows="3"
+                                                      th:field="*{bio}"></textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -89,7 +95,8 @@
                                     <div class="col-md-6 mb-3">
                                         <label class="ms-0">Available Days</label>
                                         <div class="form-check" th:each="day : ${T(java.time.DayOfWeek).values()}">
-                                            <input class="form-check-input" type="checkbox" th:value="${day}" th:field="*{availableDays}">
+                                            <input class="form-check-input" th:field="*{availableDays}" th:value="${day}"
+                                                   type="checkbox">
                                             <label class="form-check-label" th:text="${day}"></label>
                                         </div>
                                     </div>
@@ -99,27 +106,32 @@
                                     <div class="col-12 mb-3">
                                         <label class="ms-0">Available Time Slots</label>
                                         <div id="timeSlotsContainer">
-                                            <div class="row time-slot" th:each="slot, iterStat : ${doctorRequest.availableTimeSlots}">
+                                            <div class="row time-slot"
+                                                 th:each="slot, iterStat : ${doctorRequest.availableTimeSlots}">
                                                 <div class="col-md-5">
                                                     <label>Start Time</label>
-                                                    <input type="time"
-                                                           th:name="'availableTimeSlots[' + ${iterStat.index} + '].startTime'"
+                                                    <input class="form-control"
+                                                           required
                                                            th:field="*{availableTimeSlots[__${iterStat.index}__].startTime}"
-                                                           class="form-control" required/>
+                                                           th:name="'availableTimeSlots[' + ${iterStat.index} + '].startTime'" type="time"/>
                                                 </div>
                                                 <div class="col-md-5">
                                                     <label>End Time</label>
-                                                    <input type="time"
-                                                           th:name="'availableTimeSlots[' + ${iterStat.index} + '].endTime'"
+                                                    <input class="form-control"
+                                                           required
                                                            th:field="*{availableTimeSlots[__${iterStat.index}__].endTime}"
-                                                           class="form-control" required/>
+                                                           th:name="'availableTimeSlots[' + ${iterStat.index} + '].endTime'" type="time"/>
                                                 </div>
                                                 <div class="col-md-2 d-flex align-items-end">
-                                                    <button type="button" class="btn btn-danger" onclick="removeTimeSlot(this)">-</button>
+                                                    <button class="btn btn-danger" onclick="removeTimeSlot(this)"
+                                                            type="button">-
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
-                                        <button type="button" class="btn btn-outline-primary mt-2" onclick="addTimeSlot()">Add Time Slot</button>
+                                        <button class="btn btn-outline-primary mt-2" onclick="addTimeSlot()"
+                                                type="button">Add Time Slot
+                                        </button>
                                     </div>
                                 </div>
 
@@ -128,14 +140,14 @@
                                     <div class="col-md-6 mb-3">
                                         <div class="input-group input-group-static mb-4">
                                             <label class="ms-0">Contact Information</label>
-                                            <input type="text" th:field="*{contactInfo}" class="form-control"/>
+                                            <input class="form-control" th:field="*{contactInfo}" type="text"/>
                                         </div>
                                     </div>
                                 </div>
 
                                 <!-- Submit Button -->
                                 <div class="text-center mt-4">
-                                    <button type="submit" class="btn bg-gradient-primary btn-lg w-100 my-4 mb-2">
+                                    <button class="btn bg-gradient-primary btn-lg w-100 my-4 mb-2" type="submit">
                                         Complete Profile
                                     </button>
                                 </div>

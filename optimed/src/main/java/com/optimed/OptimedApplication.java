@@ -10,8 +10,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 public class OptimedApplication {
 
-    public static void main (String[] args) {
-        SpringApplication.run (OptimedApplication.class, args);
+    public static void main(String[] args) {
+        SpringApplication.run(OptimedApplication.class, args);
     }
 
 }

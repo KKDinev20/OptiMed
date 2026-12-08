@@ -1,18 +1,27 @@
 package com.optimed.service;
 
 import com.optimed.dto.EditPatientRequest;
-import com.optimed.entity.*;
+import com.optimed.entity.Appointment;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.User;
 import com.optimed.entity.enums.Specialization;
-import com.optimed.repository.*;
+import com.optimed.repository.AppointmentRepository;
+import com.optimed.repository.PatientRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
-import org.mockito.junit.jupiter.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;

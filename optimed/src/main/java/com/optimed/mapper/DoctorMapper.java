@@ -15,7 +15,7 @@ public class DoctorMapper {
                 .email(doctorProfile.getUser().getEmail())
                 .bio(doctorProfile.getBio())
                 .availableDays(doctorProfile.getAvailableDays())
-                .availableTimeSlots (doctorProfile.getAvailableTimeSlots())
+                .availableTimeSlots(doctorProfile.getAvailableTimeSlots())
                 .contactInfo(doctorProfile.getContactInfo())
                 .avatarUrl(doctorProfile.getAvatarUrl())
                 .build();

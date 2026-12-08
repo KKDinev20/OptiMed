@@ -1,19 +1,18 @@
 package com.optimed.service;
 
-import com.optimed.dto.EditDoctorRequest;
 import com.optimed.dto.EditPatientRequest;
 import com.optimed.entity.Appointment;
-import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.PatientProfile;
 import com.optimed.entity.User;
 import com.optimed.repository.AppointmentRepository;
-import com.optimed.repository.DoctorRepository;
 import com.optimed.repository.PatientRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -21,8 +20,8 @@ public class PatientService {
     private final PatientRepository patientRepository;
     private final AppointmentRepository appointmentRepository;
 
-    public long countPatients () {
-        return patientRepository.count ();
+    public long countPatients() {
+        return patientRepository.count();
     }
 
     public Optional<PatientProfile> getPatientByUsername(String username) {
@@ -35,7 +34,7 @@ public class PatientService {
 
     public PatientProfile getPatientById(UUID id) {
         return patientRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException ("Patient not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Patient not found"));
     }
 
     public Optional<PatientProfile> findByUsername(String username) {
@@ -49,11 +48,11 @@ public class PatientService {
 
 
         patient.setFullName(request.getFullName());
-        patient.setAddress (request.getAddress ());
-        patient.setPhoneNumber (request.getPhoneNumber());
-        patient.setDateOfBirth (request.getDateOfBirth ());
-        patient.setMedicalHistory (request.getMedicalHistory ());
-        patient.setEmail (request.getEmail());
+        patient.setAddress(request.getAddress());
+        patient.setPhoneNumber(request.getPhoneNumber());
+        patient.setDateOfBirth(request.getDateOfBirth());
+        patient.setMedicalHistory(request.getMedicalHistory());
+        patient.setEmail(request.getEmail());
 
 
         /*.fullName(patientProfile.getFullName())

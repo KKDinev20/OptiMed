@@ -1,13 +1,15 @@
 package com.optimed.web;
 
-import com.optimed.dto.*;
-import com.optimed.entity.*;
-import com.optimed.entity.enums.AppointmentStatus;
-import com.optimed.service.*;
 import com.optimed.client.NotificationClient;
+import com.optimed.dto.DashboardStats;
+import com.optimed.dto.UserRequest;
+import com.optimed.entity.Appointment;
+import com.optimed.entity.User;
+import com.optimed.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,7 +22,9 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.UUID;
 
 
 @Controller
@@ -67,12 +71,10 @@ public class AdminController {
     }
 
     @PostMapping("/delete-appointment/{appointmentId}")
-    public String deleteAppointment (@PathVariable UUID appointmentId) {
-        appointmentService.deleteAppointment (appointmentId);
+    public String deleteAppointment(@PathVariable UUID appointmentId) {
+        appointmentService.deleteAppointment(appointmentId);
         return "redirect:/admin/manage-appointments";
     }
-
-
 
 
     @GetMapping("/manage-users")
@@ -107,15 +109,15 @@ public class AdminController {
     }
 
     @GetMapping("/edit-user/{userId}")
-    public ModelAndView editUser (@PathVariable UUID userId, Model model) {
-        User user = userService.getUserById (userId);
-        model.addAttribute ("currentPage", "Edit User");
-        model.addAttribute ("user", user);
-        return new ModelAndView ("admin/edit-user");
+    public ModelAndView editUser(@PathVariable UUID userId, Model model) {
+        User user = userService.getUserById(userId);
+        model.addAttribute("currentPage", "Edit User");
+        model.addAttribute("user", user);
+        return new ModelAndView("admin/edit-user");
     }
 
     @PostMapping("/edit-user/{userId}")
-    public String updateUser (
+    public String updateUser(
             @PathVariable UUID userId,
             @Valid @ModelAttribute("user") UserRequest userRequest,
             BindingResult bindingResult,
@@ -126,55 +128,55 @@ public class AdminController {
             return "admin/edit-user";
         }
 
-        userService.updateUser (userId, userRequest);
+        userService.updateUser(userId, userRequest);
         return "redirect:/admin/manage-users?updated=true";
     }
 
 
     @PostMapping("/delete-user/{userId}")
-    public String deleteUser (@PathVariable UUID userId) {
-        userService.deleteUser (userId);
+    public String deleteUser(@PathVariable UUID userId) {
+        userService.deleteUser(userId);
         return "redirect:/admin/manage-users";
     }
 
 
     @GetMapping("/settings")
-    public String getSettingsPage (@AuthenticationPrincipal UserDetails userDetails, Model model) {
-        String username = userDetails.getUsername ();
-        User user = userService.findByUsername (username)
-                .orElseThrow (() -> new RuntimeException ("User not found"));
+    public String getSettingsPage(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+        String username = userDetails.getUsername();
+        User user = userService.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (user == null) {
             model.addAttribute("errorMessage", "User not found.");
             return "redirect:/admin/users";
         }
 
-        UserRequest userRequest = new UserRequest ();
-        userRequest.setUsername (user.getUsername ());
-        userRequest.setEmail (user.getEmail ());
-        userRequest.setRole (user.getRole ());
-        model.addAttribute ("userRequest", userRequest);
-        model.addAttribute ("currentPage", "Settings");
+        UserRequest userRequest = new UserRequest();
+        userRequest.setUsername(user.getUsername());
+        userRequest.setEmail(user.getEmail());
+        userRequest.setRole(user.getRole());
+        model.addAttribute("userRequest", userRequest);
+        model.addAttribute("currentPage", "Settings");
 
         return "admin/settings";
     }
 
 
     @PostMapping("/settings")
-    public String updateUser (@AuthenticationPrincipal UserDetails userDetails,
-                              @Valid @ModelAttribute("userRequest") UserRequest userRequest,
-                              BindingResult bindingResult, Model model) {
+    public String updateUser(@AuthenticationPrincipal UserDetails userDetails,
+                             @Valid @ModelAttribute("userRequest") UserRequest userRequest,
+                             BindingResult bindingResult, Model model) {
 
-        if (bindingResult.hasErrors ()) {
-            model.addAttribute ("errors", bindingResult.getAllErrors ());
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("errors", bindingResult.getAllErrors());
             return "admin/settings";
         }
 
-        String username = userDetails.getUsername ();
-        User user = userService.findByUsername (username)
-                .orElseThrow (() -> new RuntimeException ("User not found"));
+        String username = userDetails.getUsername();
+        User user = userService.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        userService.updateUser (user.getId (), userRequest);
+        userService.updateUser(user.getId(), userRequest);
 
         return "redirect:/admin/dashboard";
     }
@@ -182,7 +184,7 @@ public class AdminController {
     @GetMapping("/appointments/{appointmentId}/reschedule")
     public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId, Model model) {
         Appointment appointment = appointmentService.getAppointmentById(appointmentId);
-        model.addAttribute ("currentUserPage", "Reschedule Appointment");
+        model.addAttribute("currentUserPage", "Reschedule Appointment");
         model.addAttribute("appointment", appointment);
         return "admin/manage-appointments";
     }

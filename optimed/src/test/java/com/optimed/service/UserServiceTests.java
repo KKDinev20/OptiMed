@@ -1,25 +1,43 @@
 package com.optimed.service;
 
-import com.optimed.dto.*;
-import com.optimed.entity.*;
-import com.optimed.entity.enums.*;
-import com.optimed.repository.*;
+import com.optimed.dto.DoctorRequest;
+import com.optimed.dto.PatientRequest;
+import com.optimed.dto.RegisterRequest;
+import com.optimed.dto.UserRequest;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.User;
+import com.optimed.entity.enums.Gender;
+import com.optimed.entity.enums.Role;
+import com.optimed.entity.enums.Specialization;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
+import com.optimed.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
-import org.mockito.junit.jupiter.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.*;
-
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
-import static org.assertj.core.api.AssertionsForClassTypes.*;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 

@@ -1,8 +1,5 @@
 package com.optimed.security;
 
-import com.optimed.entity.User;
-import com.optimed.entity.enums.Role;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -25,7 +22,7 @@ public class CustomAuthenticationSuccessHandler extends SimpleUrlAuthenticationS
 
         String redirectUrl = "/dashboard";
 
-        if (SecurityConfig.authenticateUserRole (response, authorities)) return;
+        if (SecurityConfig.authenticateUserRole(response, authorities)) return;
 
         System.out.println("Redirecting user to: " + redirectUrl);
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);

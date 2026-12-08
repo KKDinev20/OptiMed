@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Doctor Details</title>
     <div th:replace="~{dashboard_fragments/head :: head}"></div>
@@ -22,7 +22,8 @@
     </style>
 </head>
 <body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2" id="sidenav-main">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
+       id="sidenav-main">
     <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
 </aside>
 
@@ -45,9 +46,9 @@
                             <!-- Doctor Avatar -->
                             <div class="col-md-4 text-center mb-4 mb-md-0">
                                 <img
-                                        th:src="${doctor.avatarUrl ?: '/assets/img/default-avatar.png'}"
-                                        class="doctor-avatar border shadow-lg"
                                         alt="Doctor Profile Picture"
+                                        class="doctor-avatar border shadow-lg"
+                                        th:src="${doctor.avatarUrl ?: '/assets/img/default-avatar.png'}"
                                 >
                             </div>
 
@@ -123,19 +124,19 @@
                             <h5>Reviews</h5>
                         </div>
                         <div class="card-body">
-                            <div th:each="review : ${doctor.reviews}" class="mb-3 p-3 border rounded">
+                            <div class="mb-3 p-3 border rounded" th:each="review : ${doctor.reviews}">
                                 <p class="mb-1"><strong th:text="${review.patient.fullName}">Patient Name</strong></p>
                                 <p class="text-muted mb-1" th:text="'Rating: ' + ${review.rating} + ' ⭐'">Rating</p>
                                 <p class="mb-0" th:text="${review.comment}">Review Comment</p>
                             </div>
 
-                            <form th:action="@{/reviews}" method="post">
-                                <input type="hidden" name="doctorId" th:value="${doctor.id}">
-                                <input type="hidden" name="patientId" th:value="${patient.id}" />
+                            <form method="post" th:action="@{/reviews}">
+                                <input name="doctorId" th:value="${doctor.id}" type="hidden">
+                                <input name="patientId" th:value="${patient.id}" type="hidden"/>
 
                                 <div class="mb-3">
-                                    <label for="rating" class="form-label">Rating (1-5):</label>
-                                    <select name="rating" id="rating" class="form-select" required>
+                                    <label class="form-label" for="rating">Rating (1-5):</label>
+                                    <select class="form-select" id="rating" name="rating" required>
                                         <option value="5">5 - Excellent</option>
                                         <option value="4">4 - Good</option>
                                         <option value="3">3 - Average</option>
@@ -145,11 +146,11 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label for="comment" class="form-label">Review:</label>
-                                    <textarea name="comment" id="comment" class="form-control" rows="3"></textarea>
+                                    <label class="form-label" for="comment">Review:</label>
+                                    <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
                                 </div>
 
-                                <button type="submit" class="btn btn-primary">Submit Review</button>
+                                <button class="btn btn-primary" type="submit">Submit Review</button>
                             </form>
                         </div>
                     </div>

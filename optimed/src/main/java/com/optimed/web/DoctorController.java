@@ -4,11 +4,15 @@ import com.optimed.client.NotificationClient;
 import com.optimed.dto.EditDoctorRequest;
 import com.optimed.dto.NotificationRequest;
 import com.optimed.entity.*;
-import com.optimed.entity.enums.*;
+import com.optimed.entity.enums.AppointmentStatus;
+import com.optimed.entity.enums.Specialization;
 import com.optimed.mapper.DoctorMapper;
 import com.optimed.service.*;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.hateoas.CollectionModel;
@@ -23,10 +27,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.net.Authenticator;
-import java.security.Principal;
-import java.time.*;
-import java.util.*;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/doctor")
@@ -63,7 +68,7 @@ public class DoctorController {
         model.addAttribute("bookedAppointments", appointmentService.getBookedAppointments());
 
         List<Appointment> upcomingAppointments = appointmentService.getUpcomingAppointmentsForMonth();
-        model.addAttribute ("currentUserPage", "Dashboard");
+        model.addAttribute("currentUserPage", "Dashboard");
         model.addAttribute("upcomingAppointments", upcomingAppointments);
 
         return "doctor/dashboard";
@@ -90,7 +95,7 @@ public class DoctorController {
         model.addAttribute("appointments", appointmentPage.getContent());
         model.addAttribute("totalPages", appointmentPage.getTotalPages());
         model.addAttribute("totalItems", appointmentPage.getTotalElements());
-        model.addAttribute ("currentUserPage", "Appointments");
+        model.addAttribute("currentUserPage", "Appointments");
         model.addAttribute("currentPage", appointmentPage.getNumber());
         model.addAttribute("pageSize", appointmentPage.getSize());
 
@@ -125,7 +130,7 @@ public class DoctorController {
     @GetMapping("/appointments/{appointmentId}/reschedule")
     public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId, Model model) {
         Appointment appointment = appointmentService.getAppointmentById(appointmentId);
-        model.addAttribute ("currentUserPage", "Reschedule Appointment");
+        model.addAttribute("currentUserPage", "Reschedule Appointment");
         model.addAttribute("appointment", appointment);
         return "doctor/appointments/reschedule-appointment";
     }
@@ -141,7 +146,7 @@ public class DoctorController {
 
     @GetMapping("/appointments/{appointmentId}")
     public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model) {
-        model.addAttribute ("currentUserPage", "Appointment details");
+        model.addAttribute("currentUserPage", "Appointment details");
 
         try {
             Appointment appointment = appointmentService.getAppointmentById(appointmentId);
@@ -167,7 +172,7 @@ public class DoctorController {
         model.addAttribute("doctor", editDoctorRequest);
         model.addAttribute("availableDays", editDoctorRequest.getAvailableDays());
         model.addAttribute("availableTimeSlots", editDoctorRequest.getAvailableTimeSlots());
-        model.addAttribute ("currentUserPage", "Settings");
+        model.addAttribute("currentUserPage", "Settings");
         model.addAttribute("specializations", Specialization.values());
 
         return "doctor/settings";
@@ -196,9 +201,9 @@ public class DoctorController {
         PatientProfile patient = patientService.getPatientById(id);
         String username = authentication.getName();
         DoctorProfile doctor = doctorService.findByUsername(username).orElseThrow();
-        List<Prescription> prescriptions = prescriptionService.getPrescriptionsForPatient (id);
-        List<MedicalRecord> records = medicalRecordService.getRecordsForPatient (id);
-        model.addAttribute ("currentUserPage", "Patients");
+        List<Prescription> prescriptions = prescriptionService.getPrescriptionsForPatient(id);
+        List<MedicalRecord> records = medicalRecordService.getRecordsForPatient(id);
+        model.addAttribute("currentUserPage", "Patients");
         model.addAttribute("patient", patient);
         model.addAttribute("doctor", doctor);
         model.addAttribute("prescriptions", prescriptions);
@@ -213,7 +218,7 @@ public class DoctorController {
         DoctorProfile doctor = doctorService.findByUsername(username).orElseThrow();
         List<PatientProfile> patients = appointmentService.getPatientsByDoctor(doctor.getId());
         model.addAttribute("patients", patients);
-        model.addAttribute ("currentUserPage", "Patients");
+        model.addAttribute("currentUserPage", "Patients");
 
         return "doctor/patients/patient-list";
     }

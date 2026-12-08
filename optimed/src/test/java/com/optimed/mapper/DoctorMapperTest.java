@@ -5,7 +5,9 @@ import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.User;
 import com.optimed.entity.enums.Specialization;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class DoctorMapperTest {
 

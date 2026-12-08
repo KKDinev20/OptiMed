@@ -1,15 +1,24 @@
 package com.optimed.service;
 
 import com.optimed.dto.PrescriptionRequest;
-import com.optimed.entity.*;
-import com.optimed.repository.*;
-import org.junit.jupiter.api.*;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.Prescription;
+import com.optimed.repository.DoctorProfileRepository;
+import com.optimed.repository.PatientRepository;
+import com.optimed.repository.PrescriptionRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <div th:replace="~{dashboard_fragments/head :: head}"></div>
     <title>Appointment Details</title>
@@ -39,11 +39,13 @@
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <strong>Date:</strong>
-                        <span class="text-muted ms-2" th:text="${#temporals.format(appointment.appointmentDate, 'dd/MM/yyyy')}"></span>
+                        <span class="text-muted ms-2"
+                              th:text="${#temporals.format(appointment.appointmentDate, 'dd/MM/yyyy')}"></span>
                     </div>
                     <div class="col-md-6">
                         <strong>Time:</strong>
-                        <span class="text-muted ms-2" th:text="${#temporals.format(appointment.appointmentTime, 'HH:mm')}"></span>
+                        <span class="text-muted ms-2"
+                              th:text="${#temporals.format(appointment.appointmentTime, 'HH:mm')}"></span>
                     </div>
                 </div>
                 <div class="row mb-4">
@@ -56,14 +58,6 @@
                         <span class="text-muted ms-2" th:text="${appointment.reason}"></span>
                     </div>
                 </div>
-
-                <form method="post"
-                      th:action="@{/patient/appointments/{id}/cancel(id=${appointment.id})}"
-                      class="d-inline-block me-2">
-                    <button type="submit" class="btn btn-danger shadow-sm">
-                        <i class="fas fa-times-circle me-2"></i>Cancel Appointment
-                    </button>
-                </form>
             </div>
         </div>
 
@@ -72,24 +66,24 @@
                 <h4 class="text-dark mb-0">Reschedule Appointment</h4>
             </div>
             <div class="card-body">
-                <form method="post"
-                      th:action="@{/patient/appointments/{id}/reschedule(id=${appointment.id})}"
-                      class="row mt-4">
+                <form class="row mt-4"
+                      method="post"
+                      th:action="@{/patient/appointments/{id}/reschedule(id=${appointment.id})}">
                     <div class="col-md-6 mb-3">
                         <label class="form-label">New Date:</label>
-                        <input type="date"
+                        <input class="form-control shadow-sm border-2"
                                name="newDate"
                                required
-                               class="form-control shadow-sm border-2">
+                               type="date">
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">New Time:</label>
-                        <input type="time"
+                        <input class="form-control shadow-sm border-2"
                                name="newTime"
                                required
-                               class="form-control shadow-sm border-2">
+                               type="time">
                     </div>
-                    <button type="submit" class="btn btn-warning shadow-sm">
+                    <button class="btn btn-warning shadow-sm" type="submit">
                         <i class="fas fa-calendar-clock me-2"></i>Reschedule
                     </button>
                 </form>

@@ -1,8 +1,10 @@
 package com.optimed.service;
 
 import com.optimed.dto.DashboardStats;
-import com.optimed.entity.enums.AppointmentStatus;
-import com.optimed.repository.*;
+import com.optimed.repository.AppointmentRepository;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
+import com.optimed.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

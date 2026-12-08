@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <div th:replace="~{dashboard_fragments/head :: head}"></div>
 <title>
     Settings
@@ -25,33 +25,33 @@
                     </div>
 
                     <div class="card-body px-5 py-4">
-                        <form th:action="@{/doctor/settings}" th:object="${doctor}" method="post"
-                              enctype="multipart/form-data">
+                        <form enctype="multipart/form-data" method="post" th:action="@{/doctor/settings}"
+                              th:object="${doctor}">
                             <div class="text-center mb-4">
-                                <div id="preview"
-                                     class="border rounded-circle overflow-hidden d-flex align-items-center justify-content-center"
+                                <div class="border rounded-circle overflow-hidden d-flex align-items-center justify-content-center"
+                                     id="preview"
                                      style="width: 120px; height: 120px; background-color: #f5f5f5; margin: 0 auto; box-shadow: 0 5px 15px rgba(30,118,233,0.2);">
-                                    <img th:src="*{avatarUrl}" id="avatarPreview" class="rounded-circle img-fluid"
-                                         width="100" height="100" alt="Doctor Avatar">
+                                    <img alt="Doctor Avatar" class="rounded-circle img-fluid" height="100"
+                                         id="avatarPreview" th:src="*{avatarUrl}" width="100">
                                 </div>
-                                <label for="avatarFile" class="btn btn-outline-primary btn-sm mt-3">
+                                <label class="btn btn-outline-primary btn-sm mt-3" for="avatarFile">
                                     <i class="fas fa-upload me-2"></i>Upload Photo
                                 </label>
-                                <input type="file" id="avatarFile" name="avatarFile" class="d-none" accept="image/*"/>
+                                <input accept="image/*" class="d-none" id="avatarFile" name="avatarFile" type="file"/>
                                 <small class="d-block mt-1 text-secondary">JPG, PNG or JPEG only</small>
                             </div>
 
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Full Name</label>
-                                    <input type="text" th:field="*{fullName}" class="form-control" required/>
+                                    <input class="form-control" required th:field="*{fullName}" type="text"/>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Specialization</label>
-                                    <select th:field="*{specialization}" class="form-control">
-                                        <option th:each="spec : ${specializations}" th:value="${spec}"
-                                                th:text="${spec}"></option>
+                                    <select class="form-control" th:field="*{specialization}">
+                                        <option th:each="spec : ${specializations}" th:text="${spec}"
+                                                th:value="${spec}"></option>
                                     </select>
                                 </div>
                             </div>
@@ -59,13 +59,13 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Experience (Years)</label>
-                                    <input type="number" th:field="*{experienceYears}" class="form-control" min="0"
-                                           max="50" required/>
+                                    <input class="form-control" max="50" min="0" required
+                                           th:field="*{experienceYears}" type="number"/>
                                 </div>
 
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Bio</label>
-                                    <textarea th:field="*{bio}" class="form-control" rows="3" required></textarea>
+                                    <textarea class="form-control" required rows="3" th:field="*{bio}"></textarea>
                                 </div>
                             </div>
 
@@ -73,7 +73,8 @@
                                 <div class="col-md-6 mb-3">
                                     <label class="ms-0">Available Days</label>
                                     <div class="form-check" th:each="day : ${T(java.time.DayOfWeek).values()}">
-                                        <input class="form-check-input" type="checkbox" th:value="${day}" th:field="*{availableDays}">
+                                        <input class="form-check-input" th:field="*{availableDays}" th:value="${day}"
+                                               type="checkbox">
                                         <label class="form-check-label" th:text="${day}"></label>
                                     </div>
                                 </div>
@@ -83,20 +84,21 @@
                                 <div class="col-12 mb-3">
                                     <label class="ms-0">Available Time Slots</label>
                                     <div id="timeSlotsContainer">
-                                        <div class="row time-slot mb-2" th:each="slot, iterStat : ${availableTimeSlots}">
+                                        <div class="row time-slot mb-2"
+                                             th:each="slot, iterStat : ${availableTimeSlots}">
                                             <div class="col-md-5">
                                                 <label>Start Time</label>
-                                                <input type="time"
+                                                <input class="form-control"
+                                                       required
                                                        th:name="'availableTimeSlots[' + ${iterStat.index} + '].startTime'"
-                                                       th:value="${#temporals.format(slot.startTime, 'HH:mm')}"
-                                                       class="form-control" required/>
+                                                       th:value="${#temporals.format(slot.startTime, 'HH:mm')}" type="time"/>
                                             </div>
                                             <div class="col-md-5">
                                                 <label>End Time</label>
-                                                <input type="time"
+                                                <input class="form-control"
+                                                       required
                                                        th:name="'availableTimeSlots[' + ${iterStat.index} + '].endTime'"
-                                                       th:value="${#temporals.format(slot.endTime, 'HH:mm')}"
-                                                       class="form-control" required/>
+                                                       th:value="${#temporals.format(slot.endTime, 'HH:mm')}" type="time"/>
                                             </div>
                                         </div>
                                     </div>
@@ -106,12 +108,12 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Contact Information</label>
-                                    <input type="text" th:field="*{contactInfo}" class="form-control"/>
+                                    <input class="form-control" th:field="*{contactInfo}" type="text"/>
                                 </div>
                             </div>
 
                             <div class="text-center mt-4">
-                                <button type="submit" class="btn bg-gradient-dark btn-lg w-100">
+                                <button class="btn bg-gradient-dark btn-lg w-100" type="submit">
                                     Save Changes
                                 </button>
                             </div>

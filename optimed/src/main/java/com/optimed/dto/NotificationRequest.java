@@ -1,6 +1,6 @@
 package com.optimed.dto;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Email;
 import lombok.*;
 
 import java.time.LocalDateTime;

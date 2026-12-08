@@ -1,12 +1,20 @@
 package com.optimed.service;
 
-import com.optimed.dto.*;
-import com.optimed.entity.*;
+import com.optimed.dto.DoctorRequest;
+import com.optimed.dto.PatientRequest;
+import com.optimed.dto.RegisterRequest;
+import com.optimed.dto.UserRequest;
+import com.optimed.entity.DoctorProfile;
+import com.optimed.entity.PatientProfile;
+import com.optimed.entity.User;
 import com.optimed.entity.enums.Role;
-import com.optimed.repository.*;
+import com.optimed.repository.DoctorRepository;
+import com.optimed.repository.PatientRepository;
+import com.optimed.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,8 +24,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.time.LocalTime;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -28,61 +37,62 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public Optional<User> findByUsername (String username) {
-        return userRepository.findByUsername (username);
+    public Optional<User> findByUsername(String username) {
+        return userRepository.findByUsername(username);
     }
 
     public void registerUser(RegisterRequest registrationDto) {
-        Role selectedRole = registrationDto.getRole () != null ? registrationDto.getRole () : Role.PATIENT;
+        Role selectedRole = registrationDto.getRole() != null ? registrationDto.getRole() : Role.PATIENT;
 
-        User user = User.builder ()
-                .username (registrationDto.getUsername ())
-                .password (passwordEncoder.encode (registrationDto.getPassword ()))
-                .email (registrationDto.getEmail ())
-                .enabled (false)
-                .role (selectedRole)
-                .build ();
-        userRepository.save (user);
+        User user = User.builder()
+                .username(registrationDto.getUsername())
+                .password(passwordEncoder.encode(registrationDto.getPassword()))
+                .email(registrationDto.getEmail())
+                .enabled(false)
+                .role(selectedRole)
+                .build();
+        userRepository.save(user);
 
         if (selectedRole == Role.DOCTOR) {
-            DoctorProfile doctorProfile = DoctorProfile.builder ()
-                    .user (user)
-                    .build ();
-            doctorRepository.save (doctorProfile);
+            DoctorProfile doctorProfile = DoctorProfile.builder()
+                    .user(user)
+                    .build();
+            doctorRepository.save(doctorProfile);
         } else {
-            PatientProfile patientProfile = PatientProfile.builder ()
-                    .user (user)
-                    .build ();
-            patientRepository.save (patientProfile);
+            PatientProfile patientProfile = PatientProfile.builder()
+                    .user(user)
+                    .build();
+            patientRepository.save(patientProfile);
         }
     }
-    public long countUsers () {
-        return userRepository.count ();
+
+    public long countUsers() {
+        return userRepository.count();
     }
 
 
-    public List<User> getRecentUsers () {
-        return userRepository.findTop10ByOrderByIdDesc ();
+    public List<User> getRecentUsers() {
+        return userRepository.findTop10ByOrderByIdDesc();
     }
 
-    public User getUserById (UUID userId) {
-        return userRepository.findById (userId)
-                .orElseThrow (() -> new EntityNotFoundException ("User not found with ID: " + userId));
+    public User getUserById(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId));
     }
 
-    public Page<User> getAllNonAdminUsers (Pageable pageable) {
-        return userRepository.findAllNonAdminUsers (pageable);
+    public Page<User> getAllNonAdminUsers(Pageable pageable) {
+        return userRepository.findAllNonAdminUsers(pageable);
     }
 
-    public void updateUser (UUID userId, UserRequest userRequest) {
-        User existingUser = userRepository.findById (userId)
-                .orElseThrow (() -> new EntityNotFoundException ("User not found with ID: " + userId));
+    public void updateUser(UUID userId, UserRequest userRequest) {
+        User existingUser = userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId));
 
-        existingUser.setUsername (userRequest.getUsername ());
-        existingUser.setEmail (userRequest.getEmail ());
-        existingUser.setRole (userRequest.getRole ());
+        existingUser.setUsername(userRequest.getUsername());
+        existingUser.setEmail(userRequest.getEmail());
+        existingUser.setRole(userRequest.getRole());
 
-        userRepository.save (existingUser);
+        userRepository.save(existingUser);
     }
 
 
@@ -114,7 +124,6 @@ public class UserService {
     }
 
 
-
     public void completePatientProfile(String username, PatientRequest request) {
         User user = findByUsername(username).orElseThrow(() -> new EntityNotFoundException("User not found: " + username));
 
@@ -127,14 +136,14 @@ public class UserService {
 
         profile.setFullName(request.getFullName());
         profile.setAvatarUrl(request.getAvatarUrl());
-        profile.setEmail (user.getEmail ());
-        profile.setGender (request.getGender());
+        profile.setEmail(user.getEmail());
+        profile.setGender(request.getGender());
         profile.setAddress(request.getAddress());
         profile.setPhoneNumber(request.getPhoneNumber());
-        profile.setDateOfBirth (request.getDateOfBirth());
+        profile.setDateOfBirth(request.getDateOfBirth());
         profile.setMedicalHistory(request.getMedicalHistory());
 
-        user.setEnabled (true);
+        user.setEnabled(true);
 
         patientRepository.save(profile);
         userRepository.save(user);

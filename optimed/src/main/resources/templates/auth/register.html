@@ -20,47 +20,50 @@
                                 <p class="mb-0">Enter your email and password to register</p>
                             </div>
                             <div class="card-body">
-                                <div th:if="${errorMessage}" class="alert alert-danger mb-3" th:text="${errorMessage}"></div>
+                                <div class="alert alert-danger mb-3" th:if="${errorMessage}"
+                                     th:text="${errorMessage}"></div>
 
-                                <form role="form" th:method="POST" th:action="@{/auth/register}"
+                                <form role="form" th:action="@{/auth/register}" th:method="POST"
                                       th:object="${registerRequest}">
                                     <div class="input-group input-group-outline mb-3">
-                                        <input type="text" class="form-control" th:field="*{username}"
-                                               placeholder="Enter your name">
+                                        <input class="form-control" placeholder="Enter your name" th:field="*{username}"
+                                               type="text">
                                     </div>
-                                    <small th:if="${#fields.hasErrors('username')}" th:errors="*{username}"
-                                           class="text-danger"></small>
+                                    <small class="text-danger" th:errors="*{username}"
+                                           th:if="${#fields.hasErrors('username')}"></small>
                                     <div class="input-group input-group-outline mb-3">
-                                        <input type="email" class="form-control" th:field="*{email}"
-                                               placeholder="Enter your Email">
+                                        <input class="form-control" placeholder="Enter your Email" th:field="*{email}"
+                                               type="email">
                                     </div>
-                                    <small th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
-                                           class="text-danger"></small>
+                                    <small class="text-danger" th:errors="*{email}"
+                                           th:if="${#fields.hasErrors('email')}"></small>
                                     <div class="input-group input-group-outline mb-3">
-                                        <input type="password" class="form-control" th:field="*{password}"
-                                               placeholder="Enter your password">
+                                        <input class="form-control" placeholder="Enter your password" th:field="*{password}"
+                                               type="password">
                                     </div>
-                                    <small th:if="${#fields.hasErrors('password')}" th:errors="*{password}"
-                                           class="text-danger"></small>
+                                    <small class="text-danger" th:errors="*{password}"
+                                           th:if="${#fields.hasErrors('password')}"></small>
 
                                     <div class="form-check form-check-inline ms-3 mb-3">
-                                        <input class="form-check-input" type="radio" th:field="*{role}" value="PATIENT" id="patientRole">
+                                        <input class="form-check-input" id="patientRole" th:field="*{role}" type="radio"
+                                               value="PATIENT">
                                         <label class="form-check-label" for="patientRole">
                                             I am a Patient
                                         </label>
                                     </div>
                                     <div class="form-check form-check-inline mb-3">
-                                        <input class="form-check-input" type="radio" th:field="*{role}" value="DOCTOR" id="doctorRole">
+                                        <input class="form-check-input" id="doctorRole" th:field="*{role}" type="radio"
+                                               value="DOCTOR">
                                         <label class="form-check-label" for="doctorRole">
                                             I am a Doctor
                                         </label>
                                     </div>
-                                    <small th:if="${#fields.hasErrors('role')}" th:errors="*{role}"
-                                           class="text-danger d-block"></small>
+                                    <small class="text-danger d-block" th:errors="*{role}"
+                                           th:if="${#fields.hasErrors('role')}"></small>
 
                                     <div class="text-center">
-                                        <button type="submit"
-                                                class="btn btn-lg bg-gradient-dark btn-lg w-100 mt-4 mb-0">Sign Up
+                                        <button class="btn btn-lg bg-gradient-dark btn-lg w-100 mt-4 mb-0"
+                                                type="submit">Sign Up
                                         </button>
                                     </div>
                                 </form>
@@ -68,7 +71,7 @@
                             <div class="card-footer text-center pt-0 px-lg-2 px-1">
                                 <p class="mb-2 text-sm mx-auto">
                                     Already have an account?
-                                    <a href="/auth/login" class="text-primary text-gradient font-weight-bold">Sign
+                                    <a class="text-primary text-gradient font-weight-bold" href="/auth/login">Sign
                                         in</a>
                                 </p>
                             </div>
