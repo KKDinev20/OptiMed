@@ -14,7 +14,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/doctor")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ROLE_DOCTOR')")
+@PreAuthorize("hasRole('DOCTOR')")
 public class MedicalRecordController {
     private final MedicalRecordService medicalRecordService;
 

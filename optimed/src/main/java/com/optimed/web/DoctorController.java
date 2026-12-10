@@ -16,6 +16,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.hateoas.CollectionModel;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
@@ -35,7 +37,7 @@ import java.util.UUID;
 
 @Controller
 @RequestMapping("/doctor")
-@PreAuthorize("hasRole('ROLE_DOCTOR')")
+@PreAuthorize("hasRole('DOCTOR')")
 @RequiredArgsConstructor
 public class DoctorController {
 
@@ -47,6 +49,7 @@ public class DoctorController {
     private final PatientService patientService;
     private final ReviewService reviewService;
     private final NotificationClient notificationClient;
+    private final AccessGuard accessGuard;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model, @PageableDefault(size = 10, sort = "appointmentDate", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -104,7 +107,11 @@ public class DoctorController {
 
 
     @PostMapping("/appointments/{appointmentId}/approve")
-    public String approveAppointment(@PathVariable UUID appointmentId, RedirectAttributes redirectAttributes) {
+    public String approveAppointment(@PathVariable UUID appointmentId,
+                                     Authentication authentication,
+                                     RedirectAttributes redirectAttributes) {
+        // Outside the try: the catch-all below would turn a 403 into a flash message.
+        accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
         try {
             appointmentService.approveAppointment(appointmentId);
             redirectAttributes.addFlashAttribute("success", "Appointment approved successfully.");
@@ -116,20 +123,24 @@ public class DoctorController {
 
 
     @PostMapping("/appointments/{appointmentId}/reject")
-    public String rejectAppointment(@PathVariable UUID appointmentId) {
+    public String rejectAppointment(@PathVariable UUID appointmentId, Authentication authentication) {
+        accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
         appointmentService.updateAppointmentStatus(appointmentId, AppointmentStatus.CANCELED);
         return "redirect:/doctor/appointments";
     }
 
     @PostMapping("/appointments/{appointmentId}/cancel")
-    public String cancelAppointment(@PathVariable UUID appointmentId) {
+    public String cancelAppointment(@PathVariable UUID appointmentId, Authentication authentication) {
+        accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
         appointmentService.cancelAppointment(appointmentId);
         return "redirect:/doctor/appointments";
     }
 
     @GetMapping("/appointments/{appointmentId}/reschedule")
-    public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId, Model model) {
-        Appointment appointment = appointmentService.getAppointmentById(appointmentId);
+    public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId,
+                                     Model model,
+                                     Authentication authentication) {
+        Appointment appointment = accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
         model.addAttribute("currentUserPage", "Reschedule Appointment");
         model.addAttribute("appointment", appointment);
         return "doctor/appointments/reschedule-appointment";
@@ -139,20 +150,25 @@ public class DoctorController {
     @PostMapping("/appointments/{appointmentId}/reschedule")
     public String rescheduleAppointment(@PathVariable UUID appointmentId,
                                         @RequestParam("newDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
-                                        @RequestParam("newTime") @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newTime) {
+                                        @RequestParam("newTime") @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newTime,
+                                        Authentication authentication) {
+        accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
         appointmentService.rescheduleAppointment(appointmentId, newDate, newTime);
         return "redirect:/doctor/appointments";
     }
 
     @GetMapping("/appointments/{appointmentId}")
-    public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model) {
+    public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model, Authentication authentication) {
         model.addAttribute("currentUserPage", "Appointment details");
 
         try {
-            Appointment appointment = appointmentService.getAppointmentById(appointmentId);
+            Appointment appointment = accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
             model.addAttribute("appointment", appointment);
             return "doctor/appointments/appointment-details";
-        } catch (NoSuchElementException e) {
+        } catch (AccessDeniedException e) {
+            // Must not fall into the catch-all below, or a 403 turns into an error page.
+            throw e;
+        } catch (NoSuchElementException | ResponseStatusException e) {
             model.addAttribute("error", "Appointment not found.");
             return "error/error";
         } catch (Exception e) {
@@ -198,8 +214,9 @@ public class DoctorController {
 
     @GetMapping("/patient/{id}")
     public String viewPatientDetails(@PathVariable UUID id, Model model, Authentication authentication) {
-        PatientProfile patient = patientService.getPatientById(id);
         String username = authentication.getName();
+        accessGuard.requireDoctorTreatsPatient(id, username);
+        PatientProfile patient = patientService.getPatientById(id);
         DoctorProfile doctor = doctorService.findByUsername(username).orElseThrow();
         List<Prescription> prescriptions = prescriptionService.getPrescriptionsForPatient(id);
         List<MedicalRecord> records = medicalRecordService.getRecordsForPatient(id);
@@ -236,7 +253,10 @@ public class DoctorController {
 
 
     @PostMapping("/reviews/delete/{reviewId}")
-    public String deleteReview(@PathVariable UUID reviewId, RedirectAttributes redirectAttrs) {
+    public String deleteReview(@PathVariable UUID reviewId,
+                               Authentication authentication,
+                               RedirectAttributes redirectAttrs) {
+        accessGuard.reviewForDoctor(reviewId, authentication.getName());
         reviewService.deleteReview(reviewId);
         redirectAttrs.addFlashAttribute("success", "Review deleted successfully.");
         return "redirect:/doctor/reviews";

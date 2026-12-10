@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <title>Reschedule Appointment</title>
     <div th:replace="~{dashboard_fragments/head :: head}"></div>
 </head>
 <body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2" id="sidenav-main">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
+       id="sidenav-main">
     <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
 </aside>
 
@@ -23,27 +24,28 @@
                     </div>
                     <div class="card-body px-0 pb-2">
                         <div class="table-responsive p-0">
-                            <form th:action="@{/doctor/appointments/{appointmentId}/reschedule(appointmentId=${appointment.id})}" method="post">
+                            <form method="post"
+                                  th:action="@{/doctor/appointments/{appointmentId}/reschedule(appointmentId=${appointment.id})}">
                                 <div class="p-3">
                                     <!-- New Date Input -->
                                     <div class="mb-3">
-                                        <label for="newDate" class="form-label">New Date:</label>
-                                        <input type="date" name="newDate" id="newDate" class="form-control" required>
+                                        <label class="form-label" for="newDate">New Date:</label>
+                                        <input class="form-control" id="newDate" name="newDate" required type="date">
                                     </div>
 
                                     <!-- New Time Input -->
                                     <div class="mb-3">
-                                        <label for="newTime" class="form-label">New Time:</label>
-                                        <input type="time" name="newTime" id="newTime" class="form-control" required>
+                                        <label class="form-label" for="newTime">New Time:</label>
+                                        <input class="form-control" id="newTime" name="newTime" required type="time">
                                     </div>
 
                                     <!-- Submit Button -->
                                     <div class="form-group text-center">
-                                        <button type="submit" class="btn btn-primary">Reschedule Appointment</button>
+                                        <button class="btn btn-primary" type="submit">Reschedule Appointment</button>
                                     </div>
 
                                     <!-- Success Message -->
-                                    <div th:if="${success != null}" class="alert alert-success mt-3">
+                                    <div class="alert alert-success mt-3" th:if="${success != null}">
                                         <p th:text="${success}"></p>
                                     </div>
                                 </div>

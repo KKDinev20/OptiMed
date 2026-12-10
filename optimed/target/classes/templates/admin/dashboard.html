@@ -5,7 +5,8 @@
     Dashboard
 </title>
 <body class="g-sidenav-show  bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2  bg-white my-2" id="sidenav-main">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2  bg-white my-2"
+       id="sidenav-main">
     <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
 
 </aside>
@@ -103,7 +104,7 @@
                                 <h6 class="mb-0">Appointments by Status</h6>
                                 <div class="pe-2">
                                     <div class="chart">
-                                        <canvas id="appointment-bars" class="chart-canvas" height="170"></canvas>
+                                        <canvas class="chart-canvas" height="170" id="appointment-bars"></canvas>
                                     </div>
                                 </div>
                                 <hr class="dark horizontal">
@@ -116,7 +117,7 @@
                                 <h6 class="mb-0">Booked Appointments</h6>
                                 <div class="pe-2">
                                     <div class="chart">
-                                        <canvas id="chart-booked-line" class="chart-canvas" height="170"></canvas>
+                                        <canvas class="chart-canvas" height="170" id="chart-booked-line"></canvas>
                                     </div>
                                 </div>
                                 <hr class="dark horizontal">
@@ -129,7 +130,7 @@
                                 <h6 class="mb-0">Confirmed Appointments</h6>
                                 <div class="pe-2">
                                     <div class="chart">
-                                        <canvas id="chart-line-tasks" class="chart-canvas" height="170"></canvas>
+                                        <canvas class="chart-canvas" height="170" id="chart-line-tasks"></canvas>
                                     </div>
                                 </div>
                                 <hr class="dark horizontal">

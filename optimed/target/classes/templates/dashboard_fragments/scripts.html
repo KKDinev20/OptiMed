@@ -1,48 +1,48 @@
 <div th:fragment="scripts">
-  <script src="/dashboard/js/core/popper.min.js"></script>
-  <script src="/dashboard/js/core/bootstrap.min.js"></script>
-  <script src="/dashboard/js/plugins/perfect-scrollbar.min.js"></script>
-  <script src="/dashboard/js/plugins/smooth-scrollbar.min.js"></script>
-  <script src="/dashboard/js/plugins/chartjs.min.js"></script>
+    <script src="/dashboard/js/core/popper.min.js"></script>
+    <script src="/dashboard/js/core/bootstrap.min.js"></script>
+    <script src="/dashboard/js/plugins/perfect-scrollbar.min.js"></script>
+    <script src="/dashboard/js/plugins/smooth-scrollbar.min.js"></script>
+    <script src="/dashboard/js/plugins/chartjs.min.js"></script>
 
-  <script>
-    async function loadDashboardStats() {
-      const response = await fetch('/admin/stats');
-      const stats = await response.json();
+    <script>
+        async function loadDashboardStats() {
+            const response = await fetch('/admin/stats');
+            const stats = await response.json();
 
-      document.getElementById('totalUsers').innerText = stats.totalUsers;
-      document.getElementById('totalAppointments').innerText = stats.totalAppointments;
+            document.getElementById('totalUsers').innerText = stats.totalUsers;
+            document.getElementById('totalAppointments').innerText = stats.totalAppointments;
 
-      renderChart(stats);
-    }
-
-    function renderChart(stats) {
-      const ctx = document.getElementById('appointmentChart').getContext('2d');
-      new Chart(ctx, {
-        type: 'pie',
-        data: {
-          labels: ['Pending', 'Completed'],
-          datasets: [{
-            data: [stats.pendingAppointments, stats.completedAppointments],
-            backgroundColor: ['#FF6384', '#36A2EB'],
-          }]
+            renderChart(stats);
         }
-      });
-    }
 
-    window.onload = loadDashboardStats;
-  </script>
-  <script>
-    var win = navigator.platform.indexOf('Win') > -1;
-    if (win && document.querySelector('#sidenav-scrollbar')) {
-      var options = {
-        damping: '0.5'
-      }
-      Scrollbar.init(document.querySelector('#sidenav-scrollbar'), options);
-    }
-  </script>
-  <!-- Github buttons -->
-  <script async defer src="https://buttons.github.io/buttons.js"></script>
-  <!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
-  <script src="/dashboard/js/material-dashboard.min.js?v=3.2.0"></script>
+        function renderChart(stats) {
+            const ctx = document.getElementById('appointmentChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Pending', 'Completed'],
+                    datasets: [{
+                        data: [stats.pendingAppointments, stats.completedAppointments],
+                        backgroundColor: ['#FF6384', '#36A2EB'],
+                    }]
+                }
+            });
+        }
+
+        window.onload = loadDashboardStats;
+    </script>
+    <script>
+        var win = navigator.platform.indexOf('Win') > -1;
+        if (win && document.querySelector('#sidenav-scrollbar')) {
+            var options = {
+                damping: '0.5'
+            }
+            Scrollbar.init(document.querySelector('#sidenav-scrollbar'), options);
+        }
+    </script>
+    <!-- Github buttons -->
+    <script async defer src="https://buttons.github.io/buttons.js"></script>
+    <!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
+    <script src="/dashboard/js/material-dashboard.min.js?v=3.2.0"></script>
 </div>

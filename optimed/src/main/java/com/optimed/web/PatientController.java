@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,7 +37,7 @@ import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/patient")
-@PreAuthorize("hasRole('ROLE_PATIENT')")
+@PreAuthorize("hasRole('PATIENT')")
 @RequiredArgsConstructor
 public class PatientController {
 
@@ -49,6 +50,7 @@ public class PatientController {
     private final NotificationClient notificationClient;
     private final PrescriptionService prescriptionService;
     private final PatientService patientService;
+    private final AccessGuard accessGuard;
 
     @GetMapping("/appointments/new")
     public String showAppointmentForm(@RequestParam(required = false) UUID doctorId, Model model) {
@@ -192,15 +194,20 @@ public class PatientController {
     }
 
     @PostMapping("/cancel-appointment/{appointmentId}")
-    public String cancelAppointment(@PathVariable UUID appointmentId, RedirectAttributes redirectAttrs) {
+    public String cancelAppointment(@PathVariable UUID appointmentId,
+                                    Principal principal,
+                                    RedirectAttributes redirectAttrs) {
+        accessGuard.appointmentForPatient(appointmentId, principal.getName());
         appointmentService.cancelAppointment(appointmentId);
         redirectAttrs.addFlashAttribute("success", "Appointment canceled successfully.");
         return "redirect:/patient/appointments";
     }
 
     @GetMapping("/appointments/{appointmentId}/reschedule")
-    public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId, Model model) {
-        Appointment appointment = appointmentService.getAppointmentById(appointmentId);
+    public String showRescheduleForm(@PathVariable("appointmentId") UUID appointmentId,
+                                     Model model,
+                                     Principal principal) {
+        Appointment appointment = accessGuard.appointmentForPatient(appointmentId, principal.getName());
 
         model.addAttribute("currentUserPage", "Reschedule");
         model.addAttribute("appointment", appointment);
@@ -224,7 +231,7 @@ public class PatientController {
 
     @GetMapping("/doctor/{doctorId}/available-time-slots")
     @ResponseBody
-    @PreAuthorize("hasRole('ROLE_PATIENT')")
+    @PreAuthorize("hasRole('PATIENT')")
     public List<TimeSlot> getDoctorAvailableTimeSlots(@PathVariable UUID doctorId) {
         DoctorProfile doctorProfile = doctorService.getById(doctorId);
         if (doctorProfile == null) {
@@ -287,20 +294,25 @@ public class PatientController {
     @PostMapping("/appointments/{appointmentId}/reschedule")
     public String rescheduleAppointment(@PathVariable UUID appointmentId,
                                         @RequestParam("newDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
-                                        @RequestParam("newTime") @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newTime) {
+                                        @RequestParam("newTime") @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newTime,
+                                        Principal principal) {
+        accessGuard.appointmentForPatient(appointmentId, principal.getName());
         appointmentService.rescheduleAppointment(appointmentId, newDate, newTime);
         return "redirect:/patient/appointments";
     }
 
     @GetMapping("/appointments/{appointmentId}")
-    public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model) {
+    public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model, Principal principal) {
         model.addAttribute("currentUserPage", "Appointment details");
 
         try {
-            Appointment appointment = appointmentService.getAppointmentById(appointmentId);
+            Appointment appointment = accessGuard.appointmentForPatient(appointmentId, principal.getName());
             model.addAttribute("appointment", appointment);
             return "patient/appointments/appointment-details";
-        } catch (NoSuchElementException e) {
+        } catch (AccessDeniedException e) {
+            // Must not fall into the catch-all below, or a 403 turns into a 500 page.
+            throw e;
+        } catch (NoSuchElementException | ResponseStatusException e) {
             model.addAttribute("error", "Appointment not found.");
             model.addAttribute("errorCode", 404);
             return "error/error";

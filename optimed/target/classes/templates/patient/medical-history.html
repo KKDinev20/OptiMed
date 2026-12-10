@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>Available Doctors</title>
     <div th:replace="~{dashboard_fragments/head :: head}"></div>
@@ -26,11 +26,16 @@
         .card {
             border-radius: 8px;
             padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
-        .prescription-card { border-left: 4px solid #4CAF50; }
-        .record-card { border-left: 4px solid #2196F3; }
+        .prescription-card {
+            border-left: 4px solid #4CAF50;
+        }
+
+        .record-card {
+            border-left: 4px solid #2196F3;
+        }
 
         .card-content h4 {
             margin-top: 0;
@@ -69,8 +74,8 @@
                             </div>
 
                             <div class="cards-container">
-                                <div th:each="prescription : ${prescriptions}"
-                                     class="card prescription-card">
+                                <div class="card prescription-card"
+                                     th:each="prescription : ${prescriptions}">
                                     <div class="card-content">
                                         <h4 th:text="${prescription.medicationDetails}"></h4>
                                         <p class="dosage" th:text="${prescription.dosageInstructions}"></p>
@@ -85,8 +90,8 @@
                             </div>
 
                             <div class="cards-container">
-                                <div th:each="record : ${medicalRecords}"
-                                     class="card record-card">
+                                <div class="card record-card"
+                                     th:each="record : ${medicalRecords}">
                                     <div class="card-content">
                                         <h4 th:text="${record.diagnosis}"></h4>
                                         <p class="treatment" th:text="${record.treatmentPlan}"></p>
@@ -98,7 +103,7 @@
 
 
                         <div class="d-flex justify-content-center mt-3">
-                            <a href="/patient/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+                            <a class="btn btn-secondary" href="/patient/dashboard">Back to Dashboard</a>
                         </div>
                     </div>
                 </div>

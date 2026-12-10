@@ -3,8 +3,8 @@
         <nav aria-label="Page navigation example">
             <ul class="pagination">
                 <li class="page-item" th:classappend="${users.first ? 'disabled' : ''}">
-                    <a class="page-link" href="@{/admin/manage-users(page=${users.number - 1},size=${pageSize})}"
-                       aria-label="Previous">
+                    <a aria-label="Previous" class="page-link"
+                       href="@{/admin/manage-users(page=${users.number - 1},size=${pageSize})}">
                         <span aria-hidden="true"><</span>
                     </a>
                 </li>
@@ -20,13 +20,13 @@
                 <li class="page-item" th:each="pageNum : ${#numbers.sequence(users.number - 1, users.number + 1)}"
                     th:unless="${users.totalPages <= 2}">
                     <a class="page-link" href="@{/admin/manage-users(page=${pageNum},size=${pageSize})}"
-                       th:text="${pageNum + 1}"
-                       th:classappend="${pageNum == users.number ? 'active' : ''}">1</a>
+                       th:classappend="${pageNum == users.number ? 'active' : ''}"
+                       th:text="${pageNum + 1}">1</a>
                 </li>
 
                 <li class="page-item" th:classappend="${users.last ? 'disabled' : ''}">
-                    <a class="page-link" href="@{/admin/manage-users(page=${users.number + 1},size=${pageSize})}"
-                       aria-label="Next">
+                    <a aria-label="Next" class="page-link"
+                       href="@{/admin/manage-users(page=${users.number + 1},size=${pageSize})}">
                         <span aria-hidden="true"> > </span>
                     </a>
                 </li>

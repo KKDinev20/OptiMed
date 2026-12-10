@@ -31,7 +31,9 @@
                         <div class="d-flex justify-content-between">
                             <div>
                                 <p class="text-sm mb-0 text-capitalize">Next Appointment</p>
-                                <h4 class="mb-0" th:text="${nextAppointment.appointmentDate != null ? nextAppointment.appointmentDate : 'No upcoming appointment'}">Date & Time</h4>
+                                <h4 class="mb-0"
+                                    th:text="${nextAppointment.appointmentDate != null ? nextAppointment.appointmentDate : 'No upcoming appointment'}">
+                                    Date & Time</h4>
                             </div>
                             <div class="icon icon-md icon-shape bg-gradient-primary shadow text-center border-radius-lg">
                                 <i class="material-symbols-rounded opacity-10">event_available</i>
@@ -40,11 +42,13 @@
                     </div>
                     <hr class="dark horizontal my-0">
                     <div class="card-footer p-2 ps-3">
-                        <p class="mb-0 text-sm" th:if="${nextAppointment.doctor != null}" th:text="${nextAppointment.doctor.fullName}">Doctor Name</p>
+                        <p class="mb-0 text-sm" th:if="${nextAppointment.doctor != null}"
+                           th:text="${nextAppointment.doctor.fullName}">Doctor Name</p>
                         <p class="mb-0 text-sm" th:unless="${nextAppointment.doctor != null}">No assigned doctor</p>
                     </div>
                     <div class="card-footer p-2 ps-3">
-                        <p class="mb-0 text-sm" th:if="${nextAppointment.doctor != null}" th:text="${nextAppointment.doctor.specialization}">Specialization</p>
+                        <p class="mb-0 text-sm" th:if="${nextAppointment.doctor != null}"
+                           th:text="${nextAppointment.doctor.specialization}">Specialization</p>
                         <p class="mb-0 text-sm" th:unless="${nextAppointment.doctor != null}">No specialization</p>
                     </div>
                 </div>
@@ -68,8 +72,8 @@
                     <hr class="dark horizontal my-0">
                     <div class="card-body p-2 ps-3">
                         <ul class="list-unstyled">
-                            <li th:each="appointment : ${recentAppointments}" class="mb-2">
-                                <a class="dropdown-item border-radius-md" href="javascript:;">
+                            <li class="mb-2" th:each="appointment : ${recentAppointments}">
+                                <a class="dropdown-item border-radius-md" href="javascript:">
                                     <div class="d-flex py-1">
                                         <div class="d-flex flex-column justify-content-center">
                                             <h6 class="text-sm font-weight-normal mb-1">
@@ -108,8 +112,8 @@
                     <hr class="dark horizontal my-0">
                     <div class="card-body p-2 ps-3">
                         <ul class="list-unstyled">
-                            <li th:each="notification : ${notifications}" class="mb-2">
-                                <a class="dropdown-item border-radius-md" href="javascript:;">
+                            <li class="mb-2" th:each="notification : ${notifications}">
+                                <a class="dropdown-item border-radius-md" href="javascript:">
                                     <div class="d-flex py-1">
                                         <div class="d-flex flex-column justify-content-center">
                                             <h6 class="text-sm font-weight-normal mb-1">
@@ -142,7 +146,7 @@
                     <p class="text-sm">Check your latest prescriptions.</p>
                     <div class="pe-2">
                         <ul class="list-group">
-                            <li th:each="prescription : ${prescriptions}" class="list-group-item">
+                            <li class="list-group-item" th:each="prescription : ${prescriptions}">
                                 <span th:text="${prescription.medicationDetails}"></span> - <span
                                     th:text="${prescription.dosageInstructions}"></span>
                             </li>
@@ -159,7 +163,7 @@
                     <p class="text-sm">Recent medical records.</p>
                     <div class="pe-2">
                         <ul class="list-group">
-                            <li th:each="record : ${medicalRecords}" class="list-group-item">
+                            <li class="list-group-item" th:each="record : ${medicalRecords}">
                                 <span th:text="${record.diagnosis}"></span> - <span
                                     th:text="${record.recordDate}"></span>
                             </li>
@@ -174,7 +178,7 @@
                 <div class="card-body">
                     <h6 class="mb-0">Book a New Appointment</h6>
                     <p class="text-sm">Need a new appointment? Click here to schedule one.</p>
-                    <a href="/patient/appointments/new" class="btn btn-primary">Book Appointment</a>
+                    <a class="btn btn-primary" href="/patient/appointments/new">Book Appointment</a>
                 </div>
             </div>
         </div>

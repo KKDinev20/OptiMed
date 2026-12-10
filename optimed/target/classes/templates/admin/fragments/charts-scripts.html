@@ -1,7 +1,7 @@
 <div th:fragment="charts-scripts">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             if (typeof Chart === 'undefined') {
                 console.error('Chart.js is not loaded. Please include the Chart.js library.');
                 return;
@@ -137,6 +137,6 @@
 
             loadDashboardStats();
         });
-</script>
+    </script>
 
 </div>

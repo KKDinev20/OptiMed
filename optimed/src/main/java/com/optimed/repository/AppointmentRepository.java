@@ -82,6 +82,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     boolean existsByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
 
+    boolean existsByPatient_IdAndDoctor_User_Username(UUID patientId, String username);
+
     List<Appointment> findByAppointmentDateBetween(LocalDate startDate, LocalDate endDate);
 
     List<Appointment> findByAppointmentDate(LocalDate localDate);

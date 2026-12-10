@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <div th:replace="~{dashboard_fragments/head :: head}"></div>
 <title>
     Manage Appointments
@@ -21,11 +21,11 @@
                         </div>
                     </div>
                     <div class="card-body px-0 pb-2">
-                        <form th:action="@{/admin/manage-appointments}" method="get" class="p-3">
+                        <form class="p-3" method="get" th:action="@{/admin/manage-appointments}">
                             <div class="input-group input-group-outline mb-3">
-                                <input type="text" name="filter" th:value="${filter}" class="form-control"
-                                       placeholder="Search appointments...">
-                                <button type="submit" class="btn btn-primary">Search</button>
+                                <input class="form-control" name="filter" placeholder="Search appointments..." th:value="${filter}"
+                                       type="text">
+                                <button class="btn btn-primary" type="submit">Search</button>
                             </div>
                         </form>
                         <div class="table p-0">
@@ -58,8 +58,8 @@
                                     <td class="align-middle text-center">
                                         <div class="d-flex px-2 py-1">
                                             <div>
-                                                <img th:src="${appointment.doctor.avatarUrl}"
-                                                     class="avatar avatar-sm me-3 border-radius-lg" alt="doctor">
+                                                <img alt="doctor"
+                                                     class="avatar avatar-sm me-3 border-radius-lg" th:src="${appointment.doctor.avatarUrl}">
                                             </div>
                                             <div class="d-flex flex-column justify-content-center">
                                                 <h6 class="mb-0 text-sm" th:text="${appointment.doctor.fullName}">Dr.
@@ -70,8 +70,8 @@
                                     <td class="align-middle text-center">
                                         <div class="d-flex px-2 py-1">
                                             <div>
-                                                <img th:src="${appointment.patient.avatarUrl}"
-                                                     class="avatar avatar-sm me-3 border-radius-lg" alt="doctor">
+                                                <img alt="doctor"
+                                                     class="avatar avatar-sm me-3 border-radius-lg" th:src="${appointment.patient.avatarUrl}">
                                             </div>
                                             <div class="d-flex flex-column justify-content-center">
                                                 <h6 class="mb-0 text-sm" th:text="${appointment.patient.fullName}">Jane
@@ -94,25 +94,29 @@
                                     <!-- Improved Admin Actions Dropdown -->
                                     <td class="align-middle text-center">
                                         <div class="dropdown">
-                                            <button class="btn btn-secondary" type="button"
+                                            <button aria-expanded="false" class="btn btn-secondary"
                                                     data-bs-toggle="dropdown"
-                                                    aria-expanded="false">
+                                                    type="button">
                                                 Actions
                                             </button>
                                             <ul class="dropdown-menu">
                                                 <li>
-                                                    <a th:href="@{/admin/appointments/{id}(id=${appointment.id})}" class="dropdown-item">
+                                                    <a class="dropdown-item"
+                                                       th:href="@{/admin/appointments/{id}(id=${appointment.id})}">
                                                         View Details
                                                     </a>
                                                 </li>
                                                 <li>
-                                                    <form method="post" th:action="@{'/admin/appointments/' + ${appointment.id} + '/cancel'}">
-                                                        <button type="submit" class="dropdown-item text-danger">Cancel Appointment</button>
+                                                    <form method="post"
+                                                          th:action="@{'/admin/appointments/' + ${appointment.id} + '/cancel'}">
+                                                        <button class="dropdown-item text-danger" type="submit">Cancel
+                                                            Appointment
+                                                        </button>
                                                     </form>
                                                 </li>
                                                 <li>
-                                                    <a href="#" class="dropdown-item text-warning"
-                                                       data-bs-toggle="modal"
+                                                    <a class="dropdown-item text-warning" data-bs-toggle="modal"
+                                                       href="#"
                                                        th:data-bs-target="'#rescheduleModal' + ${appointment.id}">
                                                         Reschedule
                                                     </a>
@@ -121,27 +125,36 @@
                                         </div>
 
                                         <!-- Reschedule Modal -->
-                                        <div class="modal fade" th:id="'rescheduleModal' + ${appointment.id}" tabindex="-1" aria-labelledby="rescheduleModalLabel" aria-hidden="true">
+                                        <div aria-hidden="true" aria-labelledby="rescheduleModalLabel"
+                                             class="modal fade" tabindex="-1" th:id="'rescheduleModal' + ${appointment.id}">
                                             <div class="modal-dialog">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
-                                                        <h5 class="modal-title" id="rescheduleModalLabel">Reschedule Appointment</h5>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        <h5 class="modal-title" id="rescheduleModalLabel">Reschedule
+                                                            Appointment</h5>
+                                                        <button aria-label="Close" class="btn-close" data-bs-dismiss="modal"
+                                                                type="button"></button>
                                                     </div>
-                                                    <form method="post" th:action="@{'/admin/appointments/' + ${appointment.id} + '/reschedule'}">
+                                                    <form method="post"
+                                                          th:action="@{'/admin/appointments/' + ${appointment.id} + '/reschedule'}">
                                                         <div class="modal-body">
                                                             <div class="mb-3">
-                                                                <label for="newDate" class="form-label">New Date</label>
-                                                                <input type="date" class="form-control" id="newDate" name="newDate" required>
+                                                                <label class="form-label" for="newDate">New Date</label>
+                                                                <input class="form-control" id="newDate" name="newDate"
+                                                                       required type="date">
                                                             </div>
                                                             <div class="mb-3">
-                                                                <label for="newTime" class="form-label">New Time</label>
-                                                                <input type="time" class="form-control" id="newTime" name="newTime" required>
+                                                                <label class="form-label" for="newTime">New Time</label>
+                                                                <input class="form-control" id="newTime" name="newTime"
+                                                                       required type="time">
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
-                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                                                            <button type="submit" class="btn btn-primary">Save changes</button>
+                                                            <button class="btn btn-secondary" data-bs-dismiss="modal"
+                                                                    type="button">Close
+                                                            </button>
+                                                            <button class="btn btn-primary" type="submit">Save changes
+                                                            </button>
                                                         </div>
                                                     </form>
                                                 </div>
