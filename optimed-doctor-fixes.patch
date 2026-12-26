@@ -1,0 +1,103 @@
+From c10f8ed7e085b47d47c723e1e415e0ce9458f5b0 Mon Sep 17 00:00:00 2001
+From: KonstantinDinev <578634@student.saxion.nl>
+Date: Sat, 26 Dec 2026 15:38:55 +0100
+Subject: [PATCH] Fix doctor dashboard crash and remaining DoctorController
+ tests
+
+- DoctorController.dashboard: pass notifications.getContent() to the view.
+  The redesigned sidebar calls isEmpty()/size(), which CollectionModel
+  doesn't have, so the real dashboard crashed whenever notifications loaded
+  (PatientController already did this)
+- DoctorControllerTest:
+  - appointments page: stub searchAppointments (returned null before)
+  - settings: expect what DoctorMapper builds (email from the user, no avatar)
+  - reviews: stub the logged-in doctor and give the review a patient
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014rYppRJoTc6771QoRdZ6i7
+---
+ .../com/optimed/web/DoctorController.java     |  3 ++-
+ .../com/optimed/web/DoctorControllerTest.java | 19 +++++++++++++++++--
+ 2 files changed, 19 insertions(+), 3 deletions(-)
+
+diff --git a/optimed/src/main/java/com/optimed/web/DoctorController.java b/optimed/src/main/java/com/optimed/web/DoctorController.java
+index 0413f8e..fe71392 100644
+--- a/optimed/src/main/java/com/optimed/web/DoctorController.java
++++ b/optimed/src/main/java/com/optimed/web/DoctorController.java
+@@ -64,7 +64,8 @@ public class DoctorController {
+         CollectionModel<NotificationRequest> notifications = notificationClient.getNotificationsByEmail(doctorEmail);
+ 
+         model.addAttribute("doctor", doctor.getFullName());
+-        model.addAttribute("notifications", notifications);
++        // The sidebar needs a plain collection (isEmpty, size), not the HATEOAS wrapper.
++        model.addAttribute("notifications", notifications.getContent());
+         model.addAttribute("recentPatients", patientService.getRecentPatients(doctorEmail));
+ 
+         // Every number below is for the logged-in doctor only.
+diff --git a/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java b/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java
+index 2985f6d..d9a8f81 100644
+--- a/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java
++++ b/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java
+@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+ import org.springframework.context.annotation.Import;
++import org.springframework.data.domain.PageImpl;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.hateoas.CollectionModel;
+ import org.springframework.security.test.context.support.WithMockUser;
+@@ -30,6 +31,8 @@ import java.util.UUID;
+ 
+ import static org.hamcrest.Matchers.hasProperty;
+ import static org.hamcrest.Matchers.notNullValue;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.ArgumentMatchers.eq;
+ import static org.mockito.Mockito.doNothing;
+ import static org.mockito.Mockito.when;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+@@ -132,9 +135,12 @@ class DoctorControllerTest {
+                 .status(AppointmentStatus.BOOKED)
+                 .patient(PatientProfile.builder().fullName("Test Patient").build())
+                 .appointmentDate(LocalDate.now().plusDays(2))
++                .appointmentTime(LocalTime.of(10, 0))
+                 .build();
+ 
+         List<Appointment> appointments = List.of(appointment);
++        when(appointmentService.searchAppointments(eq(doctorProfile.getId()), any(), any(), any(), any(), any()))
++                .thenReturn(new PageImpl<>(appointments));
+ 
+         mockMvc.perform(get("/doctor/appointments"))
+                 .andExpect(status().isOk())
+@@ -204,10 +210,11 @@ class DoctorControllerTest {
+     @Test
+     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
+     void shouldReturnDoctorSettingsPage() throws Exception {
++        // What DoctorMapper builds from doctorProfile: email comes from the user, no avatar set.
+         EditDoctorRequest editDoctorRequest = EditDoctorRequest.builder()
+                 .fullName("Dr. Test")
+                 .specialization(Specialization.CARDIOLOGY)
+-                .avatarUrl("/dashboard/img/default.png")
++                .email("doctor1@example.com")
+                 .build();
+ 
+         when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
+@@ -250,7 +257,15 @@ class DoctorControllerTest {
+     @Test
+     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
+     void shouldViewDoctorReviews() throws Exception {
+-        List<Review> reviews = List.of(new Review());
++        Review review = Review.builder()
++                .id(UUID.randomUUID())
++                .doctor(doctorProfile)
++                .patient(patientProfile)
++                .rating(5)
++                .comment("Very helpful.")
++                .build();
++        List<Review> reviews = List.of(review);
++        when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
+         when(reviewService.getDoctorReviews(doctorProfile.getId())).thenReturn(reviews);
+ 
+         mockMvc.perform(get("/doctor/reviews"))
+-- 
+2.43.0
+

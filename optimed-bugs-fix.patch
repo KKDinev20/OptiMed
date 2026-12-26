@@ -1,0 +1,1712 @@
+From f8123e549b0077108f7e592f504b6104aac36ed3 Mon Sep 17 00:00:00 2001
+From: KonstantinDinev <578634@student.saxion.nl>
+Date: Sat, 26 Dec 2026 15:03:11 +0100
+Subject: [PATCH] Fix bugs section: per-doctor dashboard, specific exceptions,
+ DTOs, validation
+
+- Doctor dashboard counts and upcoming list are now filtered by the logged-in doctor
+- Login success handler no longer calls Optional.get() on an empty result
+- Replace all RuntimeException throws with NotFoundException,
+  BookingConflictException and FileStorageException, handled as 404/409
+- createAppointment: check doctor/patient exist first, then working hours,
+  then one "already booked" check that ignores cancelled appointments;
+  remove the duplicate pre-checks from PatientController
+- Prescription and medical-record endpoints return DTOs, validate input with
+  @Valid, and check ownership with the logged-in doctor's username
+  (they passed the patient's username before, so every doctor got 403)
+- Prescriptions always use the logged-in doctor's id, never the form's
+- Reschedule uses a validated RescheduleRequest (no past dates)
+- GlobalExceptionHandler now handles Spring Security's AccessDeniedException
+  (it handled a same-named custom class that nothing threw); remove that class
+- Tests: mock AccessGuard where controllers need it, cover new behaviour
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_014rYppRJoTc6771QoRdZ6i7
+---
+ .../com/optimed/dto/AppointmentRequest.java   |   8 ++
+ .../com/optimed/dto/MedicalRecordRequest.java |   4 +
+ .../optimed/dto/MedicalRecordResponse.java    |  28 +++++
+ .../com/optimed/dto/PrescriptionRequest.java  |   7 +-
+ .../com/optimed/dto/PrescriptionResponse.java |  28 +++++
+ .../com/optimed/dto/RescheduleRequest.java    |  26 +++++
+ .../exception/AccessDeniedException.java      |   7 --
+ .../exception/BookingConflictException.java   |  12 ++
+ .../exception/FileStorageException.java       |  10 ++
+ .../exception/GlobalExceptionHandler.java     |  21 ++++
+ .../optimed/exception/NotFoundException.java  |  11 ++
+ .../repository/AppointmentRepository.java     |  16 +--
+ .../com/optimed/security/SecurityConfig.java  |  16 ++-
+ .../optimed/service/AppointmentService.java   |  92 ++++++---------
+ .../com/optimed/service/DoctorService.java    |   5 +-
+ .../com/optimed/service/PatientService.java   |   3 +-
+ .../java/com/optimed/service/UserService.java |   3 +-
+ .../java/com/optimed/web/AdminController.java |   5 +-
+ .../com/optimed/web/DoctorController.java     |  42 +++----
+ .../optimed/web/MedicalRecordController.java  |  28 +++--
+ .../com/optimed/web/PatientController.java    | 103 ++++++++---------
+ .../optimed/web/PrescriptionController.java   |  43 ++++---
+ .../doctor/patients/patient-details.html      |   1 -
+ .../service/AppointmentServiceTests.java      | 106 +++++++++---------
+ .../optimed/service/PatientServiceTests.java  |   2 +-
+ .../com/optimed/web/DoctorControllerTest.java |  17 ++-
+ .../web/MedicalRecordControllerTest.java      |  65 ++++++++---
+ .../optimed/web/PatientControllerTest.java    |  51 +++++++--
+ .../web/PrescriptionControllerTest.java       |  86 +++++++++++---
+ 29 files changed, 570 insertions(+), 276 deletions(-)
+ create mode 100644 optimed/src/main/java/com/optimed/dto/MedicalRecordResponse.java
+ create mode 100644 optimed/src/main/java/com/optimed/dto/PrescriptionResponse.java
+ create mode 100644 optimed/src/main/java/com/optimed/dto/RescheduleRequest.java
+ delete mode 100644 optimed/src/main/java/com/optimed/exception/AccessDeniedException.java
+ create mode 100644 optimed/src/main/java/com/optimed/exception/BookingConflictException.java
+ create mode 100644 optimed/src/main/java/com/optimed/exception/FileStorageException.java
+ create mode 100644 optimed/src/main/java/com/optimed/exception/NotFoundException.java
+
+diff --git a/optimed/src/main/java/com/optimed/dto/AppointmentRequest.java b/optimed/src/main/java/com/optimed/dto/AppointmentRequest.java
+index 59f5b6c..fa87ca6 100644
+--- a/optimed/src/main/java/com/optimed/dto/AppointmentRequest.java
++++ b/optimed/src/main/java/com/optimed/dto/AppointmentRequest.java
+@@ -5,6 +5,9 @@ import lombok.AllArgsConstructor;
+ import lombok.Builder;
+ import lombok.Data;
+ import lombok.NoArgsConstructor;
++import jakarta.validation.constraints.FutureOrPresent;
++import jakarta.validation.constraints.NotNull;
++import jakarta.validation.constraints.Size;
+ import org.springframework.format.annotation.DateTimeFormat;
+ 
+ import java.time.LocalDate;
+@@ -16,18 +19,23 @@ import java.util.UUID;
+ @NoArgsConstructor
+ @Builder
+ public class AppointmentRequest {
++    @NotNull(message = "Choose a doctor")
+     private UUID doctorId;
+ 
+     private UUID patientId;
+ 
++    @NotNull(message = "Choose a date")
++    @FutureOrPresent(message = "The appointment date can't be in the past")
+     @DateTimeFormat(pattern = "yyyy-MM-dd")
+     private LocalDate appointmentDate;
+ 
++    @NotNull(message = "Choose a time")
+     @DateTimeFormat(pattern = "HH:mm")
+     private LocalTime appointmentTime;
+ 
+     private Specialization specialization;
+ 
++    @Size(max = 500, message = "Reason can be at most 500 characters")
+     private String reason;
+ 
+ }
+diff --git a/optimed/src/main/java/com/optimed/dto/MedicalRecordRequest.java b/optimed/src/main/java/com/optimed/dto/MedicalRecordRequest.java
+index 606ca21..9ba4db5 100644
+--- a/optimed/src/main/java/com/optimed/dto/MedicalRecordRequest.java
++++ b/optimed/src/main/java/com/optimed/dto/MedicalRecordRequest.java
+@@ -1,6 +1,7 @@
+ package com.optimed.dto;
+ 
+ import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
+ import jakarta.validation.constraints.Size;
+ import lombok.AllArgsConstructor;
+ import lombok.Builder;
+@@ -14,6 +15,7 @@ import java.util.UUID;
+ @AllArgsConstructor
+ @Builder
+ public class MedicalRecordRequest {
++    @NotNull(message = "Patient is required")
+     private UUID patientId;
+ 
+     @NotBlank
+@@ -23,5 +25,7 @@ public class MedicalRecordRequest {
+     @NotBlank(message = "Treatment plan is required")
+     @Size(max = 240)
+     private String treatmentPlan;
++
++    @Size(max = 255, message = "Notes can be at most 255 characters")
+     private String notes;
+ }
+diff --git a/optimed/src/main/java/com/optimed/dto/MedicalRecordResponse.java b/optimed/src/main/java/com/optimed/dto/MedicalRecordResponse.java
+new file mode 100644
+index 0000000..74f7d9d
+--- /dev/null
++++ b/optimed/src/main/java/com/optimed/dto/MedicalRecordResponse.java
+@@ -0,0 +1,28 @@
++package com.optimed.dto;
++
++import com.optimed.entity.MedicalRecord;
++
++import java.time.LocalDate;
++import java.util.UUID;
++
++/**
++ * What the medical records API returns. Keeps the entity (and its patient
++ * relationship) out of the JSON.
++ */
++public record MedicalRecordResponse(
++        UUID id,
++        String diagnosis,
++        String treatmentPlan,
++        String notes,
++        LocalDate recordDate
++) {
++    public static MedicalRecordResponse from(MedicalRecord record) {
++        return new MedicalRecordResponse(
++                record.getId(),
++                record.getDiagnosis(),
++                record.getTreatmentPlan(),
++                record.getNotes(),
++                record.getRecordDate()
++        );
++    }
++}
+diff --git a/optimed/src/main/java/com/optimed/dto/PrescriptionRequest.java b/optimed/src/main/java/com/optimed/dto/PrescriptionRequest.java
+index 60d068e..7e0a777 100644
+--- a/optimed/src/main/java/com/optimed/dto/PrescriptionRequest.java
++++ b/optimed/src/main/java/com/optimed/dto/PrescriptionRequest.java
+@@ -1,6 +1,7 @@
+ package com.optimed.dto;
+ 
+ import jakarta.validation.constraints.NotEmpty;
++import jakarta.validation.constraints.Size;
+ import jakarta.validation.constraints.NotNull;
+ import lombok.AllArgsConstructor;
+ import lombok.Builder;
+@@ -15,15 +16,17 @@ import java.util.UUID;
+ @Builder
+ public class PrescriptionRequest {
+ 
+-    @NotNull
++    @NotNull(message = "Patient is required")
+     private UUID patientId;
+ 
+-    @NotNull
++    /** Set by the controller from the logged-in doctor, never taken from the form. */
+     private UUID doctorId;
+ 
+     @NotEmpty(message = "Details are required")
++    @Size(max = 255)
+     private String medicationDetails;
+ 
+     @NotEmpty(message = "Instructions are required")
++    @Size(max = 255)
+     private String dosageInstructions;
+ }
+diff --git a/optimed/src/main/java/com/optimed/dto/PrescriptionResponse.java b/optimed/src/main/java/com/optimed/dto/PrescriptionResponse.java
+new file mode 100644
+index 0000000..32a72c6
+--- /dev/null
++++ b/optimed/src/main/java/com/optimed/dto/PrescriptionResponse.java
+@@ -0,0 +1,28 @@
++package com.optimed.dto;
++
++import com.optimed.entity.Prescription;
++
++import java.time.LocalDate;
++import java.util.UUID;
++
++/**
++ * What the prescriptions API returns. Keeps the entity (and its doctor/patient
++ * relationships) out of the JSON.
++ */
++public record PrescriptionResponse(
++        UUID id,
++        String medicationDetails,
++        String dosageInstructions,
++        LocalDate dateIssued,
++        String doctorName
++) {
++    public static PrescriptionResponse from(Prescription prescription) {
++        return new PrescriptionResponse(
++                prescription.getId(),
++                prescription.getMedicationDetails(),
++                prescription.getDosageInstructions(),
++                prescription.getDateIssued(),
++                prescription.getDoctor() != null ? prescription.getDoctor().getFullName() : null
++        );
++    }
++}
+diff --git a/optimed/src/main/java/com/optimed/dto/RescheduleRequest.java b/optimed/src/main/java/com/optimed/dto/RescheduleRequest.java
+new file mode 100644
+index 0000000..6434b6a
+--- /dev/null
++++ b/optimed/src/main/java/com/optimed/dto/RescheduleRequest.java
+@@ -0,0 +1,26 @@
++package com.optimed.dto;
++
++import jakarta.validation.constraints.FutureOrPresent;
++import jakarta.validation.constraints.NotNull;
++import lombok.AllArgsConstructor;
++import lombok.Data;
++import lombok.NoArgsConstructor;
++import org.springframework.format.annotation.DateTimeFormat;
++
++import java.time.LocalDate;
++import java.time.LocalTime;
++
++@Data
++@NoArgsConstructor
++@AllArgsConstructor
++public class RescheduleRequest {
++
++    @NotNull(message = "Choose a new date")
++    @FutureOrPresent(message = "The new date can't be in the past")
++    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
++    private LocalDate newDate;
++
++    @NotNull(message = "Choose a new time")
++    @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
++    private LocalTime newTime;
++}
+diff --git a/optimed/src/main/java/com/optimed/exception/AccessDeniedException.java b/optimed/src/main/java/com/optimed/exception/AccessDeniedException.java
+deleted file mode 100644
+index c873a0c..0000000
+--- a/optimed/src/main/java/com/optimed/exception/AccessDeniedException.java
++++ /dev/null
+@@ -1,7 +0,0 @@
+-package com.optimed.exception;
+-
+-public class AccessDeniedException extends Exception {
+-    public AccessDeniedException(String message) {
+-        super(message);
+-    }
+-}
+diff --git a/optimed/src/main/java/com/optimed/exception/BookingConflictException.java b/optimed/src/main/java/com/optimed/exception/BookingConflictException.java
+new file mode 100644
+index 0000000..10c3f6e
+--- /dev/null
++++ b/optimed/src/main/java/com/optimed/exception/BookingConflictException.java
+@@ -0,0 +1,12 @@
++package com.optimed.exception;
++
++/**
++ * Thrown when an appointment cannot be booked: the time is outside the doctor's
++ * working hours, or the doctor already has an appointment at that time.
++ * Handled in {@link GlobalExceptionHandler} as a 409.
++ */
++public class BookingConflictException extends RuntimeException {
++    public BookingConflictException(String message) {
++        super(message);
++    }
++}
+diff --git a/optimed/src/main/java/com/optimed/exception/FileStorageException.java b/optimed/src/main/java/com/optimed/exception/FileStorageException.java
+new file mode 100644
+index 0000000..9361e26
+--- /dev/null
++++ b/optimed/src/main/java/com/optimed/exception/FileStorageException.java
+@@ -0,0 +1,10 @@
++package com.optimed.exception;
++
++/**
++ * Thrown when an uploaded file cannot be saved to disk.
++ */
++public class FileStorageException extends RuntimeException {
++    public FileStorageException(String message, Throwable cause) {
++        super(message, cause);
++    }
++}
+diff --git a/optimed/src/main/java/com/optimed/exception/GlobalExceptionHandler.java b/optimed/src/main/java/com/optimed/exception/GlobalExceptionHandler.java
+index 6b15d92..20511bb 100644
+--- a/optimed/src/main/java/com/optimed/exception/GlobalExceptionHandler.java
++++ b/optimed/src/main/java/com/optimed/exception/GlobalExceptionHandler.java
+@@ -5,6 +5,7 @@ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.beans.ConversionNotSupportedException;
+ import org.springframework.http.HttpStatus;
++import org.springframework.security.access.AccessDeniedException;
+ import org.springframework.ui.Model;
+ import org.springframework.web.bind.MethodArgumentNotValidException;
+ import org.springframework.web.bind.annotation.ControllerAdvice;
+@@ -19,6 +20,7 @@ public class GlobalExceptionHandler {
+     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+ 
+     @ExceptionHandler(MethodArgumentNotValidException.class)
++    @ResponseStatus(HttpStatus.BAD_REQUEST)
+     public String handleValidationErrors(MethodArgumentNotValidException ex, Model model) {
+         logger.warn("Validation error: {}", ex.getMessage());
+ 
+@@ -30,6 +32,25 @@ public class GlobalExceptionHandler {
+ 
+         model.addAttribute("error", "Validation failed");
+         model.addAttribute("errorDetails", errors);
++        model.addAttribute("errorCode", 400);
++        return "error/error";
++    }
++
++    @ExceptionHandler(NotFoundException.class)
++    @ResponseStatus(HttpStatus.NOT_FOUND)
++    public String handleNotFound(NotFoundException ex, Model model) {
++        logger.warn("Not found: {}", ex.getMessage());
++        model.addAttribute("error", ex.getMessage());
++        model.addAttribute("errorCode", 404);
++        return "error/error";
++    }
++
++    @ExceptionHandler(BookingConflictException.class)
++    @ResponseStatus(HttpStatus.CONFLICT)
++    public String handleBookingConflict(BookingConflictException ex, Model model) {
++        logger.warn("Booking conflict: {}", ex.getMessage());
++        model.addAttribute("error", ex.getMessage());
++        model.addAttribute("errorCode", 409);
+         return "error/error";
+     }
+ 
+diff --git a/optimed/src/main/java/com/optimed/exception/NotFoundException.java b/optimed/src/main/java/com/optimed/exception/NotFoundException.java
+new file mode 100644
+index 0000000..cc80be5
+--- /dev/null
++++ b/optimed/src/main/java/com/optimed/exception/NotFoundException.java
+@@ -0,0 +1,11 @@
++package com.optimed.exception;
++
++/**
++ * Thrown when a requested record (user, doctor, patient, appointment) does not exist.
++ * Handled in {@link GlobalExceptionHandler} as a 404.
++ */
++public class NotFoundException extends RuntimeException {
++    public NotFoundException(String message) {
++        super(message);
++    }
++}
+diff --git a/optimed/src/main/java/com/optimed/repository/AppointmentRepository.java b/optimed/src/main/java/com/optimed/repository/AppointmentRepository.java
+index 5cd803a..8c8a050 100644
+--- a/optimed/src/main/java/com/optimed/repository/AppointmentRepository.java
++++ b/optimed/src/main/java/com/optimed/repository/AppointmentRepository.java
+@@ -30,9 +30,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>
+             @Param("threshold") LocalDateTime threshold
+     );
+ 
+-    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentDate = :date AND a.appointmentTime = :time AND a.status = :status")
+-    int countByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(UUID doctorId, LocalDate date, LocalTime time, AppointmentStatus status);
+-
+     Appointment findTopByPatientIdOrderByAppointmentDateAsc(UUID patientId);
+ 
+     List<Appointment> findTop5ByPatientIdOrderByAppointmentDateDesc(UUID patientId);
+@@ -74,13 +71,18 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID>
+     @Query("SELECT DISTINCT a.patient FROM Appointment a WHERE a.doctor.id = :doctorId")
+     List<PatientProfile> findPatientsByDoctor(@Param("doctorId") UUID doctorId);
+ 
+-    List<Appointment> findByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
+-
+     List<Appointment> findTop5ByDoctorEmailOrderByAppointmentDateDesc(String doctorEmail);
+ 
+-    boolean existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(UUID patientId, UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
+ 
+-    boolean existsByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
++    /** True if the doctor already has a non-cancelled appointment at this date and time. */
++    boolean existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime, AppointmentStatus status);
++
++    long countByDoctorIdAndStatus(UUID doctorId, AppointmentStatus status);
++
++    long countByDoctorIdAndAppointmentDate(UUID doctorId, LocalDate appointmentDate);
++
++    List<Appointment> findByDoctorIdAndAppointmentDateBetweenAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
++            UUID doctorId, LocalDate startDate, LocalDate endDate, AppointmentStatus status);
+ 
+     boolean existsByPatient_IdAndDoctor_User_Username(UUID patientId, String username);
+ 
+diff --git a/optimed/src/main/java/com/optimed/security/SecurityConfig.java b/optimed/src/main/java/com/optimed/security/SecurityConfig.java
+index 45f9beb..bad3304 100644
+--- a/optimed/src/main/java/com/optimed/security/SecurityConfig.java
++++ b/optimed/src/main/java/com/optimed/security/SecurityConfig.java
+@@ -90,15 +90,23 @@ public class SecurityConfig {
+     @Bean
+     public AuthenticationSuccessHandler customSuccessHandler() {
+         return (request, response, authentication) -> {
+-            String username = authentication.getName();
+-            Optional<User> user = userService.findByUsername(username);
++            Optional<User> found = userService.findByUsername(authentication.getName());
+ 
+-            if (user.isPresent() && !user.get().isEnabled() && user.get().getRole() != Role.ADMIN) {
++            if (found.isEmpty()) {
++                // Authenticated but no matching user row (e.g. deleted mid-login): send back to login.
++                request.getSession().invalidate();
++                response.sendRedirect("/auth/login?error");
++                return;
++            }
++
++            User user = found.get();
++
++            if (!user.isEnabled() && user.getRole() != Role.ADMIN) {
+                 response.sendRedirect("/complete-profile");
+                 return;
+             }
+ 
+-            switch (user.get().getRole()) {
++            switch (user.getRole()) {
+                 case ADMIN -> response.sendRedirect("/admin/dashboard");
+                 case DOCTOR -> response.sendRedirect("/doctor/dashboard");
+                 case PATIENT -> response.sendRedirect("/patient/dashboard");
+diff --git a/optimed/src/main/java/com/optimed/service/AppointmentService.java b/optimed/src/main/java/com/optimed/service/AppointmentService.java
+index 1613860..3fe3b66 100644
+--- a/optimed/src/main/java/com/optimed/service/AppointmentService.java
++++ b/optimed/src/main/java/com/optimed/service/AppointmentService.java
+@@ -6,6 +6,8 @@ import com.optimed.entity.Appointment;
+ import com.optimed.entity.DoctorProfile;
+ import com.optimed.entity.PatientProfile;
+ import com.optimed.entity.enums.AppointmentStatus;
++import com.optimed.exception.BookingConflictException;
++import com.optimed.exception.NotFoundException;
+ import com.optimed.repository.AppointmentRepository;
+ import com.optimed.repository.DoctorRepository;
+ import com.optimed.repository.PatientRepository;
+@@ -59,53 +61,35 @@ public class AppointmentService {
+         );
+     }
+ 
+-    public boolean isAppointmentSlotAvailable(UUID doctorId, LocalDate date, LocalTime time) {
+-        return appointmentRepository.countByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(
+-                doctorId, date, time, AppointmentStatus.CONFIRMED) == 0;
+-    }
+-
++    /**
++     * Books an appointment after three checks, in this order:
++     * the doctor and patient exist, the time is inside one of the doctor's
++     * time slots, and the doctor has no other (non-cancelled) appointment then.
++     */
+     public void createAppointment(AppointmentRequest request) {
+-        Optional<DoctorProfile> doctor = doctorRepository.findById(request.getDoctorId());
+-        Optional<PatientProfile> patient = patientRepository.findById(request.getPatientId());
+-
+-        if (!isAppointmentSlotAvailable(request.getDoctorId(), request.getAppointmentDate(), request.getAppointmentTime())) {
+-            throw new RuntimeException("The doctor already has an appointment at this time.");
++        DoctorProfile doctor = doctorRepository.findById(request.getDoctorId())
++                .orElseThrow(() -> new NotFoundException("Doctor not found."));
++        PatientProfile patient = patientRepository.findById(request.getPatientId())
++                .orElseThrow(() -> new NotFoundException("Patient not found."));
++
++        LocalTime time = request.getAppointmentTime();
++        boolean insideWorkingHours = doctor.getAvailableTimeSlots().stream()
++                .anyMatch(slot -> !time.isBefore(slot.getStartTime()) && !time.isAfter(slot.getEndTime()));
++        if (!insideWorkingHours) {
++            throw new BookingConflictException("The selected time slot is not available for this doctor.");
+         }
+ 
+-        if (doctor.isEmpty() || patient.isEmpty()) {
+-            throw new RuntimeException("Doctor or Patient not found.");
+-        }
+-
+-        DoctorProfile doctorProfile = doctor.get();
+-
+-        boolean slotExists = doctorProfile.getAvailableTimeSlots().stream()
+-                .anyMatch(slot -> !request.getAppointmentTime().isBefore(slot.getStartTime()) &&
+-                        !request.getAppointmentTime().isAfter(slot.getEndTime()));
+-
+-
+-        if (!slotExists) {
+-            throw new RuntimeException("The selected time slot is not available for this doctor.");
+-        }
+-
+-        boolean doctorBooked = appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTime(
+-                request.getDoctorId(), request.getAppointmentDate(), request.getAppointmentTime());
+-
+-        if (doctorBooked) {
+-            throw new RuntimeException("This doctor is already booked at the selected date and time.");
+-        }
+-
+-        boolean patientBooked = appointmentRepository.existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(
+-                request.getPatientId(), request.getDoctorId(), request.getAppointmentDate(), request.getAppointmentTime());
+-
+-        if (patientBooked) {
+-            throw new RuntimeException("You have already booked an appointment with this doctor at the selected date and time.");
++        boolean alreadyBooked = appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(
++                doctor.getId(), request.getAppointmentDate(), time, AppointmentStatus.CANCELED);
++        if (alreadyBooked) {
++            throw new BookingConflictException("This doctor is already booked at the selected date and time.");
+         }
+ 
+         LocalDateTime cancellationDeadline = LocalDateTime.of(request.getAppointmentDate(), request.getAppointmentTime()).minusHours(24);
+ 
+         Appointment appointment = Appointment.builder()
+-                .doctor(doctor.get())
+-                .patient(patient.get())
++                .doctor(doctor)
++                .patient(patient)
+                 .appointmentDate(request.getAppointmentDate())
+                 .appointmentTime(request.getAppointmentTime())
+                 .cancellationDeadline(cancellationDeadline)
+@@ -125,18 +109,12 @@ public class AppointmentService {
+     }
+ 
+ 
+-    public long getCanceledAppointments() {
+-        return appointmentRepository.countByStatus(AppointmentStatus.CANCELED);
+-    }
+-
+-    public long getBookedAppointments() {
+-        return appointmentRepository.countByStatus(AppointmentStatus.BOOKED);
++    public long countForDoctor(UUID doctorId, AppointmentStatus status) {
++        return appointmentRepository.countByDoctorIdAndStatus(doctorId, status);
+     }
+ 
+-    public long getTodaysAppointments() {
+-        return appointmentRepository.countByAppointmentDate(
+-                LocalDate.from(Instant.now().atZone(ZoneId.systemDefault()))
+-        );
++    public long countTodayForDoctor(UUID doctorId) {
++        return appointmentRepository.countByDoctorIdAndAppointmentDate(doctorId, LocalDate.now());
+     }
+ 
+     public void cancelAppointment(UUID appointmentId) {
+@@ -178,11 +156,14 @@ public class AppointmentService {
+         appointmentRepository.save(appointment);
+     }
+ 
+-    public List<Appointment> getUpcomingAppointmentsForMonth() {
+-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+-
++    /** Number of days ahead the doctor dashboard looks for upcoming appointments. */
++    public static final int UPCOMING_DAYS = 7;
+ 
+-        return appointmentRepository.findByAppointmentDateBetween(tomorrow, tomorrow);
++    /** The doctor's non-cancelled appointments from today through the next {@link #UPCOMING_DAYS} days. */
++    public List<Appointment> getUpcomingAppointmentsForDoctor(UUID doctorId) {
++        LocalDate today = LocalDate.now();
++        return appointmentRepository.findByDoctorIdAndAppointmentDateBetweenAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
++                doctorId, today, today.plusDays(UPCOMING_DAYS), AppointmentStatus.CANCELED);
+     }
+ 
+     public Page<Appointment> searchAppointments(UUID doctorId, AppointmentStatus status, String patientName, LocalDate startDate, LocalDate endDate, Pageable pageable) {
+@@ -222,11 +203,6 @@ public class AppointmentService {
+         return appointmentRepository.findPatientsByDoctor(doctorId);
+     }
+ 
+-    public boolean isDoctorAvailable(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime) {
+-        List<Appointment> existingAppointments = appointmentRepository.findByDoctorIdAndAppointmentDateAndAppointmentTime(doctorId, appointmentDate, appointmentTime);
+-        return existingAppointments.isEmpty();
+-    }
+-
+     public Appointment getAppointmentById(UUID appointmentId) {
+         return appointmentRepository.findById(appointmentId).orElseThrow();
+     }
+diff --git a/optimed/src/main/java/com/optimed/service/DoctorService.java b/optimed/src/main/java/com/optimed/service/DoctorService.java
+index dc2fffb..1ebb18b 100644
+--- a/optimed/src/main/java/com/optimed/service/DoctorService.java
++++ b/optimed/src/main/java/com/optimed/service/DoctorService.java
+@@ -1,5 +1,6 @@
+ package com.optimed.service;
+ 
++import com.optimed.exception.NotFoundException;
+ import com.optimed.client.NotificationClient;
+ import com.optimed.dto.EditDoctorRequest;
+ import com.optimed.entity.DoctorProfile;
+@@ -33,12 +34,12 @@ public class DoctorService {
+     public String getDoctorFullName(String username) {
+         return findByUsername(username)
+                 .map(DoctorProfile::getFullName)
+-                .orElseThrow(() -> new RuntimeException("Doctor not found for username: " + username));
++                .orElseThrow(() -> new NotFoundException("Doctor not found for username: " + username));
+     }
+ 
+     public void updateDoctorProfile(String username, EditDoctorRequest request) {
+         DoctorProfile doctor = doctorRepository.findByUserUsername(username)
+-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
++                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+ 
+         doctor.setFullName(request.getFullName());
+         doctor.setSpecialization(request.getSpecialization());
+diff --git a/optimed/src/main/java/com/optimed/service/PatientService.java b/optimed/src/main/java/com/optimed/service/PatientService.java
+index f5bd978..cd1e61b 100644
+--- a/optimed/src/main/java/com/optimed/service/PatientService.java
++++ b/optimed/src/main/java/com/optimed/service/PatientService.java
+@@ -1,5 +1,6 @@
+ package com.optimed.service;
+ 
++import com.optimed.exception.NotFoundException;
+ import com.optimed.dto.EditPatientRequest;
+ import com.optimed.entity.Appointment;
+ import com.optimed.entity.PatientProfile;
+@@ -46,7 +47,7 @@ public class PatientService {
+ 
+     public void updatePatientProfile(String username, EditPatientRequest request) {
+         PatientProfile patient = patientRepository.findByUserUsername(username)
+-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
++                .orElseThrow(() -> new NotFoundException("Patient not found"));
+ 
+ 
+         patient.setFullName(request.getFullName());
+diff --git a/optimed/src/main/java/com/optimed/service/UserService.java b/optimed/src/main/java/com/optimed/service/UserService.java
+index a65939f..f578a74 100644
+--- a/optimed/src/main/java/com/optimed/service/UserService.java
++++ b/optimed/src/main/java/com/optimed/service/UserService.java
+@@ -1,5 +1,6 @@
+ package com.optimed.service;
+ 
++import com.optimed.exception.FileStorageException;
+ import com.optimed.dto.DoctorRequest;
+ import com.optimed.dto.PatientRequest;
+ import com.optimed.dto.RegisterRequest;
+@@ -178,7 +179,7 @@ public class UserService {
+ 
+             return "/dashboard/img/" + fileName;
+         } catch (IOException e) {
+-            throw new RuntimeException("Failed to store image file", e);
++            throw new FileStorageException("Failed to store image file", e);
+         }
+     }
+ 
+diff --git a/optimed/src/main/java/com/optimed/web/AdminController.java b/optimed/src/main/java/com/optimed/web/AdminController.java
+index 87d4705..78f139c 100644
+--- a/optimed/src/main/java/com/optimed/web/AdminController.java
++++ b/optimed/src/main/java/com/optimed/web/AdminController.java
+@@ -1,5 +1,6 @@
+ package com.optimed.web;
+ 
++import com.optimed.exception.NotFoundException;
+ import com.optimed.client.NotificationClient;
+ import com.optimed.dto.DashboardStats;
+ import com.optimed.dto.UserRequest;
+@@ -144,7 +145,7 @@ public class AdminController {
+     public String getSettingsPage(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+         String username = userDetails.getUsername();
+         User user = userService.findByUsername(username)
+-                .orElseThrow(() -> new RuntimeException("User not found"));
++                .orElseThrow(() -> new NotFoundException("User not found"));
+ 
+         if (user == null) {
+             model.addAttribute("errorMessage", "User not found.");
+@@ -174,7 +175,7 @@ public class AdminController {
+ 
+         String username = userDetails.getUsername();
+         User user = userService.findByUsername(username)
+-                .orElseThrow(() -> new RuntimeException("User not found"));
++                .orElseThrow(() -> new NotFoundException("User not found"));
+ 
+         userService.updateUser(user.getId(), userRequest);
+ 
+diff --git a/optimed/src/main/java/com/optimed/web/DoctorController.java b/optimed/src/main/java/com/optimed/web/DoctorController.java
+index a512a18..4afaeab 100644
+--- a/optimed/src/main/java/com/optimed/web/DoctorController.java
++++ b/optimed/src/main/java/com/optimed/web/DoctorController.java
+@@ -6,6 +6,7 @@ import com.optimed.dto.NotificationRequest;
+ import com.optimed.entity.*;
+ import com.optimed.entity.enums.AppointmentStatus;
+ import com.optimed.entity.enums.Specialization;
++import com.optimed.exception.NotFoundException;
+ import com.optimed.mapper.DoctorMapper;
+ import com.optimed.service.*;
+ import lombok.RequiredArgsConstructor;
+@@ -29,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
+ import org.springframework.web.server.ResponseStatusException;
+ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+ 
++import java.security.Principal;
+ import java.time.LocalDate;
+ import java.time.LocalTime;
+ import java.util.List;
+@@ -52,27 +54,25 @@ public class DoctorController {
+     private final AccessGuard accessGuard;
+ 
+     @GetMapping("/dashboard")
+-    public String dashboard(Model model, @PageableDefault(size = 10, sort = "appointmentDate", direction = Sort.Direction.ASC) Pageable pageable) {
+-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+-
+-        if (auth != null && auth.getPrincipal() instanceof UserDetails userDetails) {
+-            String doctorEmail = userService.findByUsername(userDetails.getUsername()).orElseThrow().getEmail();
+-            String doctorName = doctorService.getDoctorFullName(userDetails.getUsername());
+-            model.addAttribute("doctor", doctorName);
+-
+-            notificationClient.registerDoctorIfNotExists(doctorEmail);
+-            CollectionModel<NotificationRequest> notifications = notificationClient.getNotificationsByEmail(doctorEmail);
+-            model.addAttribute("recentPatients", patientService.getRecentPatients(doctorEmail));
+-            model.addAttribute("notifications", notifications);
+-        }
+-
+-        model.addAttribute("cancelledAppointments", appointmentService.getCanceledAppointments());
+-        model.addAttribute("todaysAppointments", appointmentService.getTodaysAppointments());
+-        model.addAttribute("bookedAppointments", appointmentService.getBookedAppointments());
+-
+-        List<Appointment> upcomingAppointments = appointmentService.getUpcomingAppointmentsForMonth();
++    public String dashboard(Model model, Principal principal) {
++        DoctorProfile doctor = doctorService.findByUsername(principal.getName())
++                .orElseThrow(() -> new NotFoundException("Doctor not found"));
++        UUID doctorId = doctor.getId();
++        String doctorEmail = doctor.getUser().getEmail();
++
++        notificationClient.registerDoctorIfNotExists(doctorEmail);
++        CollectionModel<NotificationRequest> notifications = notificationClient.getNotificationsByEmail(doctorEmail);
++
++        model.addAttribute("doctor", doctor.getFullName());
++        model.addAttribute("notifications", notifications);
++        model.addAttribute("recentPatients", patientService.getRecentPatients(doctorEmail));
++
++        // Every number below is for the logged-in doctor only.
++        model.addAttribute("cancelledAppointments", appointmentService.countForDoctor(doctorId, AppointmentStatus.CANCELED));
++        model.addAttribute("bookedAppointments", appointmentService.countForDoctor(doctorId, AppointmentStatus.BOOKED));
++        model.addAttribute("todaysAppointments", appointmentService.countTodayForDoctor(doctorId));
++        model.addAttribute("upcomingAppointments", appointmentService.getUpcomingAppointmentsForDoctor(doctorId));
+         model.addAttribute("currentUserPage", "Dashboard");
+-        model.addAttribute("upcomingAppointments", upcomingAppointments);
+ 
+         return "doctor/dashboard";
+     }
+@@ -181,7 +181,7 @@ public class DoctorController {
+     @GetMapping("/settings")
+     public String getDoctorSettings(Model model, @AuthenticationPrincipal UserDetails userDetails) {
+         DoctorProfile doctorProfile = doctorService.findByUsername(userDetails.getUsername())
+-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
++                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+ 
+         EditDoctorRequest editDoctorRequest = DoctorMapper.mapToEditDoctorRequest(doctorProfile);
+ 
+diff --git a/optimed/src/main/java/com/optimed/web/MedicalRecordController.java b/optimed/src/main/java/com/optimed/web/MedicalRecordController.java
+index 465a951..0d04130 100644
+--- a/optimed/src/main/java/com/optimed/web/MedicalRecordController.java
++++ b/optimed/src/main/java/com/optimed/web/MedicalRecordController.java
+@@ -1,17 +1,21 @@
+ package com.optimed.web;
+ 
+ import com.optimed.dto.MedicalRecordRequest;
+-import com.optimed.entity.MedicalRecord;
+-import com.optimed.entity.PatientProfile;
+-import com.optimed.entity.User;
++import com.optimed.dto.MedicalRecordResponse;
+ import com.optimed.service.AccessGuard;
+ import com.optimed.service.MedicalRecordService;
+-import com.optimed.service.PatientService;
++import jakarta.validation.Valid;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.security.access.prepost.PreAuthorize;
+-import org.springframework.web.bind.annotation.*;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.ModelAttribute;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
+ 
++import java.security.Principal;
+ import java.util.List;
+ import java.util.UUID;
+ 
+@@ -21,19 +25,21 @@ import java.util.UUID;
+ @PreAuthorize("hasRole('DOCTOR')")
+ public class MedicalRecordController {
+     private final MedicalRecordService medicalRecordService;
+-    private final PatientService patientService;
+     private final AccessGuard accessGuard;
+ 
+     @PostMapping("/medical-record")
+-    public ResponseEntity<String> createMedicalRecord(@ModelAttribute MedicalRecordRequest request) {
++    public ResponseEntity<String> createMedicalRecord(@Valid @ModelAttribute MedicalRecordRequest request,
++                                                      Principal principal) {
++        accessGuard.requireDoctorTreatsPatient(request.getPatientId(), principal.getName());
+         medicalRecordService.createMedicalRecord(request);
+         return ResponseEntity.ok("Medical record saved successfully!");
+     }
+ 
+     @GetMapping("/medical-records/{patientId}")
+-    public List<MedicalRecord> getMedicalRecords(@PathVariable UUID patientId) {
+-        PatientProfile patient = patientService.getPatientById(patientId);
+-        accessGuard.requireDoctorTreatsPatient(patientId, patient.getUser().getUsername());
+-        return medicalRecordService.getRecordsForPatient(patientId);
++    public List<MedicalRecordResponse> getMedicalRecords(@PathVariable UUID patientId, Principal principal) {
++        accessGuard.requireDoctorTreatsPatient(patientId, principal.getName());
++        return medicalRecordService.getRecordsForPatient(patientId).stream()
++                .map(MedicalRecordResponse::from)
++                .toList();
+     }
+ }
+diff --git a/optimed/src/main/java/com/optimed/web/PatientController.java b/optimed/src/main/java/com/optimed/web/PatientController.java
+index ed9b6c6..00a8716 100644
+--- a/optimed/src/main/java/com/optimed/web/PatientController.java
++++ b/optimed/src/main/java/com/optimed/web/PatientController.java
+@@ -5,11 +5,15 @@ import com.optimed.dto.AppointmentRequest;
+ import com.optimed.dto.DoctorRequest;
+ import com.optimed.dto.EditPatientRequest;
+ import com.optimed.dto.NotificationRequest;
++import com.optimed.dto.RescheduleRequest;
+ import com.optimed.entity.*;
+ import com.optimed.entity.enums.AppointmentStatus;
+ import com.optimed.entity.enums.Specialization;
++import com.optimed.exception.BookingConflictException;
++import com.optimed.exception.NotFoundException;
+ import com.optimed.mapper.PatientMapper;
+ import com.optimed.service.*;
++import jakarta.validation.Valid;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.PageRequest;
+@@ -24,6 +28,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
+ import org.springframework.security.core.userdetails.UserDetails;
+ import org.springframework.stereotype.Controller;
+ import org.springframework.ui.Model;
++import org.springframework.validation.BindingResult;
++import org.springframework.validation.FieldError;
+ import org.springframework.web.bind.annotation.*;
+ import org.springframework.web.multipart.MultipartFile;
+ import org.springframework.web.server.ResponseStatusException;
+@@ -74,59 +80,47 @@ public class PatientController {
+ 
+ 
+     @PostMapping("/appointments")
+-    public String addAppointment(@ModelAttribute AppointmentRequest request,
++    public String addAppointment(@Valid @ModelAttribute AppointmentRequest request,
++                                 BindingResult bindingResult,
+                                  Authentication authentication,
+                                  Model model,
+                                  RedirectAttributes redirectAttributes) {
+-        try {
+-            Optional<PatientProfile> patient = patientService.getPatientByUsername(authentication.getName());
+-
+-            if (patient.isEmpty()) {
+-                model.addAttribute("error", "Patient not found.");
+-                model.addAttribute("specializations", Specialization.values());
+-                return "patient/appointments/create";
+-            }
++        if (bindingResult.hasErrors()) {
++            return showAppointmentFormWithError(model, request, firstErrorMessage(bindingResult));
++        }
+ 
+-            boolean isAvailable = appointmentService.isDoctorAvailable(request.getDoctorId(),
+-                    request.getAppointmentDate(),
+-                    request.getAppointmentTime());
+-
+-            if (!isAvailable) {
+-                model.addAttribute("error", "Doctor is not available at the selected time.");
+-                model.addAttribute("specializations", Specialization.values());
+-                if (request.getSpecialization() != null) {
+-                    model.addAttribute("doctors", doctorProfileService.findDoctorsBySpecialization(request.getSpecialization()));
+-                }
+-                return "patient/appointments/create";
+-            }
++        PatientProfile patient = patientService.getPatientByUsername(authentication.getName())
++                .orElseThrow(() -> new NotFoundException("Patient not found."));
++        request.setPatientId(patient.getId());
+ 
+-            boolean timeSlotExists = doctorProfileService.doesDoctorHaveTimeSlot(request.getDoctorId(),
+-                    request.getAppointmentTime());
++        // All availability checks live in AppointmentService.createAppointment.
++        try {
++            appointmentService.createAppointment(request);
++        } catch (BookingConflictException | NotFoundException e) {
++            return showAppointmentFormWithError(model, request, e.getMessage());
++        }
+ 
+-            if (!timeSlotExists) {
+-                model.addAttribute("error", "The selected time slot does not exist for this doctor.");
+-                return "patient/appointments/create";
+-            }
++        redirectAttributes.addFlashAttribute("success", "Appointment created successfully.");
++        return "redirect:/patient/appointments";
++    }
+ 
+-            request.setPatientId(patient.get().getId());
+-            appointmentService.createAppointment(request);
++    private String showAppointmentFormWithError(Model model, AppointmentRequest request, String error) {
++        model.addAttribute("error", error);
++        model.addAttribute("currentUserPage", "Add Appointment");
++        model.addAttribute("specializations", Specialization.values());
++        if (request.getSpecialization() != null) {
++            model.addAttribute("doctors", doctorProfileService.findDoctorsBySpecialization(request.getSpecialization()));
++        }
++        return "patient/appointments/create";
++    }
+ 
+-            redirectAttributes.addFlashAttribute("success", "Appointment created successfully.");
+-            return "redirect:/patient/appointments";
+-
+-        } catch (IllegalArgumentException e) {
+-            model.addAttribute("error", "Invalid doctor ID format. Please select a doctor from the dropdown.");
+-            model.addAttribute("specializations", Specialization.values());
+-            return "patient/appointments/create";
+-        } catch (RuntimeException e) {
+-            model.addAttribute("error", e.getMessage());
+-            model.addAttribute("specializations", Specialization.values());
+-            return "patient/appointments/create";
+-        } catch (Exception e) {
+-            model.addAttribute("error", "An error occurred: " + e.getMessage());
+-            model.addAttribute("specializations", Specialization.values());
+-            return "patient/appointments/create";
++    /** The message of the first validation error, or a generic one if a value couldn't be converted (e.g. a bad date). */
++    private static String firstErrorMessage(BindingResult bindingResult) {
++        FieldError fieldError = bindingResult.getFieldError();
++        if (fieldError != null && !fieldError.isBindingFailure()) {
++            return fieldError.getDefaultMessage();
+         }
++        return "Please check the form and try again.";
+     }
+ 
+     @GetMapping("/dashboard")
+@@ -217,7 +211,7 @@ public class PatientController {
+     @GetMapping("/settings")
+     public String getPatientSettings(Model model, @AuthenticationPrincipal UserDetails userDetails) {
+         PatientProfile patientProfile = patientService.findByUsername(userDetails.getUsername())
+-                .orElseThrow(() -> new RuntimeException("Patient not found"));
++                .orElseThrow(() -> new NotFoundException("Patient not found"));
+ 
+         EditPatientRequest editPatientRequest = PatientMapper.mapToEditPatient(patientProfile);
+ 
+@@ -293,11 +287,20 @@ public class PatientController {
+ 
+     @PostMapping("/appointments/{appointmentId}/reschedule")
+     public String rescheduleAppointment(@PathVariable UUID appointmentId,
+-                                        @RequestParam("newDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
+-                                        @RequestParam("newTime") @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newTime,
+-                                        Principal principal) {
+-        accessGuard.appointmentForPatient(appointmentId, principal.getName());
+-        appointmentService.rescheduleAppointment(appointmentId, newDate, newTime);
++                                        @Valid @ModelAttribute RescheduleRequest reschedule,
++                                        BindingResult bindingResult,
++                                        Principal principal,
++                                        Model model) {
++        Appointment appointment = accessGuard.appointmentForPatient(appointmentId, principal.getName());
++
++        if (bindingResult.hasErrors()) {
++            model.addAttribute("currentUserPage", "Reschedule");
++            model.addAttribute("appointment", appointment);
++            model.addAttribute("error", firstErrorMessage(bindingResult));
++            return "patient/appointments/reschedule-appointment";
++        }
++
++        appointmentService.rescheduleAppointment(appointmentId, reschedule.getNewDate(), reschedule.getNewTime());
+         return "redirect:/patient/appointments";
+     }
+ 
+diff --git a/optimed/src/main/java/com/optimed/web/PrescriptionController.java b/optimed/src/main/java/com/optimed/web/PrescriptionController.java
+index cb19144..1c59361 100644
+--- a/optimed/src/main/java/com/optimed/web/PrescriptionController.java
++++ b/optimed/src/main/java/com/optimed/web/PrescriptionController.java
+@@ -1,16 +1,24 @@
+ package com.optimed.web;
+ 
+ import com.optimed.dto.PrescriptionRequest;
+-import com.optimed.entity.PatientProfile;
+-import com.optimed.entity.Prescription;
++import com.optimed.dto.PrescriptionResponse;
++import com.optimed.entity.DoctorProfile;
++import com.optimed.exception.NotFoundException;
+ import com.optimed.service.AccessGuard;
+-import com.optimed.service.PatientService;
++import com.optimed.service.DoctorService;
+ import com.optimed.service.PrescriptionService;
++import jakarta.validation.Valid;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.security.access.prepost.PreAuthorize;
+-import org.springframework.web.bind.annotation.*;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.ModelAttribute;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
+ 
++import java.security.Principal;
+ import java.util.List;
+ import java.util.UUID;
+ 
+@@ -20,25 +28,28 @@ import java.util.UUID;
+ @PreAuthorize("hasRole('DOCTOR')")
+ public class PrescriptionController {
+     private final PrescriptionService prescriptionService;
+-    private final PatientService patientService;
++    private final DoctorService doctorService;
+     private final AccessGuard accessGuard;
+ 
+     @PostMapping("/prescription")
+-    public ResponseEntity<String> createPrescription(
+-            @RequestParam UUID patientId,
+-            @RequestParam UUID doctorId,
+-            @RequestParam String medicationDetails,
+-            @RequestParam String dosageInstructions
+-    ) {
+-        PrescriptionRequest request = new PrescriptionRequest(patientId, doctorId, medicationDetails, dosageInstructions);
++    public ResponseEntity<String> createPrescription(@Valid @ModelAttribute PrescriptionRequest request,
++                                                     Principal principal) {
++        accessGuard.requireDoctorTreatsPatient(request.getPatientId(), principal.getName());
++
++        // The prescribing doctor is always the logged-in doctor, whatever the form sent.
++        DoctorProfile doctor = doctorService.findByUsername(principal.getName())
++                .orElseThrow(() -> new NotFoundException("Doctor not found"));
++        request.setDoctorId(doctor.getId());
++
+         prescriptionService.createPrescription(request);
+         return ResponseEntity.ok("Prescription saved successfully!");
+     }
+ 
+     @GetMapping("/prescriptions/{patientId}")
+-    public List<Prescription> getPrescriptions(@PathVariable UUID patientId) {
+-        PatientProfile patientProfile = patientService.getPatientById(patientId);
+-        accessGuard.requireDoctorTreatsPatient(patientId, patientProfile.getUser().getUsername());
+-        return prescriptionService.getPrescriptionsForPatient(patientId);
++    public List<PrescriptionResponse> getPrescriptions(@PathVariable UUID patientId, Principal principal) {
++        accessGuard.requireDoctorTreatsPatient(patientId, principal.getName());
++        return prescriptionService.getPrescriptionsForPatient(patientId).stream()
++                .map(PrescriptionResponse::from)
++                .toList();
+     }
+ }
+diff --git a/optimed/src/main/resources/templates/doctor/patients/patient-details.html b/optimed/src/main/resources/templates/doctor/patients/patient-details.html
+index aaa4aaa..298186a 100644
+--- a/optimed/src/main/resources/templates/doctor/patients/patient-details.html
++++ b/optimed/src/main/resources/templates/doctor/patients/patient-details.html
+@@ -66,7 +66,6 @@
+                 <div class="om-panel-head"><h2>Prescribe medication</h2></div>
+                 <form method="post" th:action="@{/doctor/prescription}">
+                     <input name="patientId" th:value="${patient.id}" type="hidden"/>
+-                    <input name="doctorId" th:value="${doctor.id}" type="hidden"/>
+                     <label class="form-label" for="medicationDetails">Medication</label>
+                     <input class="form-control mb-3" id="medicationDetails" name="medicationDetails" required type="text"/>
+                     <label class="form-label" for="dosageInstructions">Dosage instructions</label>
+diff --git a/optimed/src/test/java/com/optimed/service/AppointmentServiceTests.java b/optimed/src/test/java/com/optimed/service/AppointmentServiceTests.java
+index f61b412..f27896f 100644
+--- a/optimed/src/test/java/com/optimed/service/AppointmentServiceTests.java
++++ b/optimed/src/test/java/com/optimed/service/AppointmentServiceTests.java
+@@ -6,6 +6,8 @@ import com.optimed.entity.*;
+ import com.optimed.entity.enums.AppointmentStatus;
+ import com.optimed.entity.enums.Role;
+ import com.optimed.entity.enums.Specialization;
++import com.optimed.exception.BookingConflictException;
++import com.optimed.exception.NotFoundException;
+ import com.optimed.repository.AppointmentRepository;
+ import com.optimed.repository.DoctorRepository;
+ import com.optimed.repository.PatientRepository;
+@@ -131,24 +133,12 @@ class AppointmentServiceTests {
+         verify(appointmentRepository).findAppointmentsByFilters(patientId, null, null, null, null, pageable);
+     }
+ 
+-    @Test
+-    void shouldCheckAppointmentSlotAvailability() {
+-        when(appointmentRepository.countByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(
+-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime(), AppointmentStatus.CONFIRMED))
+-                .thenReturn(0);
+-        boolean available = appointmentService.isAppointmentSlotAvailable(doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime());
+-        assertThat(available).isTrue();
+-    }
+-
+     @Test
+     void shouldCreateAppointment() {
+         when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
+         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
+-        when(appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTime(
+-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime()))
+-                .thenReturn(false);
+-        when(appointmentRepository.existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(
+-                patientId, doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime()))
++        when(appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(
++                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime(), AppointmentStatus.CANCELED))
+                 .thenReturn(false);
+         when(appointmentRepository.save(any(Appointment.class))).thenReturn(appointment);
+         appointmentService.createAppointment(appointmentRequest);
+@@ -159,8 +149,9 @@ class AppointmentServiceTests {
+     void shouldThrowWhenDoctorNotFound() {
+         when(doctorRepository.findById(doctorId)).thenReturn(Optional.empty());
+         assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
+-                .isInstanceOf(RuntimeException.class)
+-                .hasMessage("Doctor or Patient not found.");
++                .isInstanceOf(NotFoundException.class)
++                .hasMessage("Doctor not found.");
++        verify(appointmentRepository, never()).save(any());
+     }
+ 
+     @Test
+@@ -168,8 +159,33 @@ class AppointmentServiceTests {
+         when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
+         when(patientRepository.findById(patientId)).thenReturn(Optional.empty());
+         assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
+-                .isInstanceOf(RuntimeException.class)
+-                .hasMessage("Doctor or Patient not found.");
++                .isInstanceOf(NotFoundException.class)
++                .hasMessage("Patient not found.");
++        verify(appointmentRepository, never()).save(any());
++    }
++
++    @Test
++    void shouldRejectTimeOutsideDoctorsWorkingHours() {
++        appointmentRequest.setAppointmentTime(LocalTime.of(18, 0));
++        when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
++        when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
++        assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
++                .isInstanceOf(BookingConflictException.class)
++                .hasMessage("The selected time slot is not available for this doctor.");
++        verify(appointmentRepository, never()).save(any());
++    }
++
++    @Test
++    void shouldRejectWhenDoctorAlreadyBooked() {
++        when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
++        when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
++        when(appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(
++                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime(), AppointmentStatus.CANCELED))
++                .thenReturn(true);
++        assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
++                .isInstanceOf(BookingConflictException.class)
++                .hasMessage("This doctor is already booked at the selected date and time.");
++        verify(appointmentRepository, never()).save(any());
+     }
+ 
+     @Test
+@@ -235,28 +251,28 @@ class AppointmentServiceTests {
+     }
+ 
+     @Test
+-    void shouldCountCanceledAppointments() {
+-        when(appointmentRepository.countByStatus(AppointmentStatus.CANCELED)).thenReturn(5L);
+-        long count = appointmentService.getCanceledAppointments();
++    void shouldCountCanceledAppointmentsForDoctor() {
++        when(appointmentRepository.countByDoctorIdAndStatus(doctorId, AppointmentStatus.CANCELED)).thenReturn(5L);
++        long count = appointmentService.countForDoctor(doctorId, AppointmentStatus.CANCELED);
+         assertThat(count).isEqualTo(5L);
+-        verify(appointmentRepository).countByStatus(AppointmentStatus.CANCELED);
++        verify(appointmentRepository).countByDoctorIdAndStatus(doctorId, AppointmentStatus.CANCELED);
+     }
+ 
+     @Test
+-    void shouldCountBookedAppointments() {
+-        when(appointmentRepository.countByStatus(AppointmentStatus.BOOKED)).thenReturn(3L);
+-        long count = appointmentService.getBookedAppointments();
++    void shouldCountBookedAppointmentsForDoctor() {
++        when(appointmentRepository.countByDoctorIdAndStatus(doctorId, AppointmentStatus.BOOKED)).thenReturn(3L);
++        long count = appointmentService.countForDoctor(doctorId, AppointmentStatus.BOOKED);
+         assertThat(count).isEqualTo(3L);
+-        verify(appointmentRepository).countByStatus(AppointmentStatus.BOOKED);
++        verify(appointmentRepository).countByDoctorIdAndStatus(doctorId, AppointmentStatus.BOOKED);
+     }
+ 
+     @Test
+-    void shouldGetTodaysAppointments() {
++    void shouldCountTodaysAppointmentsForDoctor() {
+         LocalDate today = LocalDate.now();
+-        when(appointmentRepository.countByAppointmentDate(today)).thenReturn(2L);
+-        long count = appointmentService.getTodaysAppointments();
++        when(appointmentRepository.countByDoctorIdAndAppointmentDate(doctorId, today)).thenReturn(2L);
++        long count = appointmentService.countTodayForDoctor(doctorId);
+         assertThat(count).isEqualTo(2L);
+-        verify(appointmentRepository).countByAppointmentDate(today);
++        verify(appointmentRepository).countByDoctorIdAndAppointmentDate(doctorId, today);
+     }
+ 
+     @Test
+@@ -276,18 +292,6 @@ class AppointmentServiceTests {
+         verify(appointmentRepository).findPatientsByDoctor(doctorId);
+     }
+ 
+-    @Test
+-    void shouldCheckDoctorAvailability() {
+-        when(appointmentRepository.findByDoctorIdAndAppointmentDateAndAppointmentTime(
+-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime()))
+-                .thenReturn(Collections.emptyList());
+-        boolean available = appointmentService.isDoctorAvailable(
+-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime());
+-        assertThat(available).isTrue();
+-        verify(appointmentRepository).findByDoctorIdAndAppointmentDateAndAppointmentTime(
+-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime());
+-    }
+-
+     @Test
+     void shouldGetAppointmentById() {
+         when(appointmentRepository.findById(appointmentId)).thenReturn(Optional.of(appointment));
+@@ -374,28 +378,24 @@ class AppointmentServiceTests {
+     }
+ 
+     @Test
+-    void shouldGetUpcomingAppointmentsForMonth() {
+-        // Given
+-        LocalDate tomorrow = LocalDate.now().plusDays(1);
++    void shouldGetUpcomingAppointmentsForDoctor() {
++        LocalDate today = LocalDate.now();
+         Appointment upcomingAppointment = Appointment.builder()
+                 .id(UUID.randomUUID())
+                 .doctor(doctor)
+                 .patient(patient)
+-                .appointmentDate(tomorrow)
++                .appointmentDate(today.plusDays(1))
+                 .appointmentTime(LocalTime.of(10, 0))
+                 .status(AppointmentStatus.BOOKED)
+                 .build();
+ 
+-        when(appointmentRepository.findByAppointmentDateBetween(eq(tomorrow), eq(tomorrow)))
++        when(appointmentRepository.findByDoctorIdAndAppointmentDateBetweenAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
++                doctorId, today, today.plusDays(AppointmentService.UPCOMING_DAYS), AppointmentStatus.CANCELED))
+                 .thenReturn(List.of(upcomingAppointment));
+ 
+-        // When
+-        List<Appointment> appointments = appointmentService.getUpcomingAppointmentsForMonth();
++        List<Appointment> appointments = appointmentService.getUpcomingAppointmentsForDoctor(doctorId);
+ 
+-        // Then
+-        assertThat(appointments).hasSize(1);
+-        assertThat(appointments.get(0)).isEqualTo(upcomingAppointment);
+-        verify(appointmentRepository).findByAppointmentDateBetween(eq(tomorrow), eq(tomorrow));
++        assertThat(appointments).containsExactly(upcomingAppointment);
+     }
+ 
+     @Test
+diff --git a/optimed/src/test/java/com/optimed/service/PatientServiceTests.java b/optimed/src/test/java/com/optimed/service/PatientServiceTests.java
+index f833d1a..ab10b8a 100644
+--- a/optimed/src/test/java/com/optimed/service/PatientServiceTests.java
++++ b/optimed/src/test/java/com/optimed/service/PatientServiceTests.java
+@@ -179,7 +179,7 @@ class PatientServiceTests {
+                 () -> patientService.updatePatientProfile("nonexistent", editRequest)
+         );
+ 
+-        assertEquals("Doctor not found", exception.getMessage());
++        assertEquals("Patient not found", exception.getMessage());
+         verify(patientRepository).findByUserUsername("nonexistent");
+     }
+ 
+diff --git a/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java b/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java
+index d8740bd..67855f2 100644
+--- a/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java
++++ b/optimed/src/test/java/com/optimed/web/DoctorControllerTest.java
+@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+ import org.springframework.context.annotation.Import;
++import org.springframework.hateoas.CollectionModel;
+ import org.springframework.security.test.context.support.WithMockUser;
+ import org.springframework.test.context.bean.override.mockito.MockitoBean;
+ import org.springframework.test.context.junit.jupiter.SpringExtension;
+@@ -56,6 +57,8 @@ class DoctorControllerTest {
+     private ReviewService reviewService;
+     @MockitoBean
+     private NotificationClient notificationClient;
++    @MockitoBean
++    private AccessGuard accessGuard;
+ 
+     private DoctorProfile doctorProfile;
+     private PatientProfile patientProfile;
+@@ -64,6 +67,7 @@ class DoctorControllerTest {
+     @BeforeEach
+     void setUp() {
+         doctorProfile = DoctorProfile.builder()
++                .id(UUID.randomUUID())
+                 .fullName("doctor1")
+                 .user(User.builder().email("doctor1@example.com").build())
+                 .fullName("Dr. Test")
+@@ -87,13 +91,24 @@ class DoctorControllerTest {
+     @Test
+     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
+     void shouldReturnDoctorDashboard() throws Exception {
++        UUID doctorId = doctorProfile.getId();
++        when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
++        when(notificationClient.getNotificationsByEmail("doctor1@example.com")).thenReturn(CollectionModel.empty());
++        when(appointmentService.countForDoctor(doctorId, AppointmentStatus.CANCELED)).thenReturn(1L);
++        when(appointmentService.countForDoctor(doctorId, AppointmentStatus.BOOKED)).thenReturn(4L);
++        when(appointmentService.countTodayForDoctor(doctorId)).thenReturn(2L);
++        when(appointmentService.getUpcomingAppointmentsForDoctor(doctorId)).thenReturn(List.of(appointment));
++
+         mockMvc.perform(get("/doctor/dashboard"))
+                 .andExpect(status().isOk())
+                 .andExpect(view().name("doctor/dashboard"))
+                 .andExpect(model().attribute("doctor", "Dr. Test"))
+                 .andExpect(model().attributeExists("recentPatients"))
+                 .andExpect(model().attributeExists("notifications"))
+-                .andExpect(model().attributeExists("upcomingAppointments"));
++                .andExpect(model().attribute("cancelledAppointments", 1L))
++                .andExpect(model().attribute("bookedAppointments", 4L))
++                .andExpect(model().attribute("todaysAppointments", 2L))
++                .andExpect(model().attribute("upcomingAppointments", List.of(appointment)));
+     }
+ 
+     @Test
+diff --git a/optimed/src/test/java/com/optimed/web/MedicalRecordControllerTest.java b/optimed/src/test/java/com/optimed/web/MedicalRecordControllerTest.java
+index 28e4036..586b2fc 100644
+--- a/optimed/src/test/java/com/optimed/web/MedicalRecordControllerTest.java
++++ b/optimed/src/test/java/com/optimed/web/MedicalRecordControllerTest.java
+@@ -3,16 +3,15 @@ package com.optimed.web;
+ import com.optimed.TestSecurityConfig;
+ import com.optimed.entity.MedicalRecord;
+ import com.optimed.entity.PatientProfile;
++import com.optimed.service.AccessGuard;
+ import com.optimed.service.MedicalRecordService;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+-import org.junit.jupiter.api.extension.ExtendWith;
+-import org.mockito.Mockito;
+-import org.mockito.junit.jupiter.MockitoExtension;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+ import org.springframework.context.annotation.Import;
+ import org.springframework.http.MediaType;
++import org.springframework.security.access.AccessDeniedException;
+ import org.springframework.security.test.context.support.WithMockUser;
+ import org.springframework.test.context.bean.override.mockito.MockitoBean;
+ import org.springframework.test.web.servlet.MockMvc;
+@@ -22,6 +21,9 @@ import java.util.List;
+ import java.util.UUID;
+ 
+ import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.doThrow;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+@@ -29,7 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
+ 
+ @WebMvcTest(MedicalRecordController.class)
+ @Import(TestSecurityConfig.class)
+-@ExtendWith(MockitoExtension.class)
+ class MedicalRecordControllerTest {
+ 
+     @Autowired
+@@ -38,15 +39,19 @@ class MedicalRecordControllerTest {
+     @MockitoBean
+     private MedicalRecordService medicalRecordService;
+ 
+-    private PatientProfile patient;
++    @MockitoBean
++    private AccessGuard accessGuard;
++
+     private MedicalRecord medicalRecord;
+     private UUID patientId;
++    private LocalDate recordDate;
+ 
+     @BeforeEach
+     void setUp() {
+         patientId = UUID.randomUUID();
+-        patient = PatientProfile.builder()
+-                .id(UUID.randomUUID())
++        recordDate = LocalDate.now();
++        PatientProfile patient = PatientProfile.builder()
++                .id(patientId)
+                 .fullName("John")
+                 .build();
+ 
+@@ -55,28 +60,41 @@ class MedicalRecordControllerTest {
+                 .patient(patient)
+                 .diagnosis("Flu")
+                 .treatmentPlan("Rest and hydration")
+-                .recordDate(LocalDate.now())
++                .recordDate(recordDate)
+                 .notes("Follow-up in one week")
+                 .build();
+     }
+ 
+-
+     @Test
+     @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
+-    void shouldCreateMedicalRecord() throws Exception {
+-        Mockito.doNothing().when(medicalRecordService).createMedicalRecord(any());
+-
++    void createMedicalRecord_savesValidRecord() throws Exception {
+         mockMvc.perform(post("/doctor/medical-record")
+                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                         .param("patientId", patientId.toString())
+-                        .param("description", "Test medical record"))
++                        .param("diagnosis", "Flu")
++                        .param("treatmentPlan", "Rest and hydration"))
+                 .andExpect(status().isOk())
+                 .andExpect(content().string("Medical record saved successfully!"));
++
++        verify(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
++        verify(medicalRecordService).createMedicalRecord(any());
++    }
++
++    @Test
++    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
++    void createMedicalRecord_rejectsMissingDiagnosis() throws Exception {
++        mockMvc.perform(post("/doctor/medical-record")
++                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
++                        .param("patientId", patientId.toString())
++                        .param("treatmentPlan", "Rest and hydration"))
++                .andExpect(status().isBadRequest());
++
++        verify(medicalRecordService, never()).createMedicalRecord(any());
+     }
+ 
+     @Test
+     @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
+-    void shouldReturnMedicalRecordsForPatient() throws Exception {
++    void getMedicalRecords_returnsDtosWithoutPatient() throws Exception {
+         when(medicalRecordService.getRecordsForPatient(patientId)).thenReturn(List.of(medicalRecord));
+ 
+         mockMvc.perform(get("/doctor/medical-records/{patientId}", patientId))
+@@ -84,7 +102,22 @@ class MedicalRecordControllerTest {
+                 .andExpect(jsonPath("$.size()").value(1))
+                 .andExpect(jsonPath("$[0].diagnosis").value("Flu"))
+                 .andExpect(jsonPath("$[0].treatmentPlan").value("Rest and hydration"))
+-                .andExpect(jsonPath("$[0].recordDate").value("2025-04-01"))
+-                .andExpect(jsonPath("$[0].notes").value("Follow-up in one week"));
++                .andExpect(jsonPath("$[0].recordDate").value(recordDate.toString()))
++                .andExpect(jsonPath("$[0].notes").value("Follow-up in one week"))
++                .andExpect(jsonPath("$[0].patient").doesNotExist());
++
++        verify(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
++    }
++
++    @Test
++    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
++    void getMedicalRecords_forbiddenForPatientDoctorDoesNotTreat() throws Exception {
++        doThrow(new AccessDeniedException("Not your patient"))
++                .when(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
++
++        mockMvc.perform(get("/doctor/medical-records/{patientId}", patientId))
++                .andExpect(status().isForbidden());
++
++        verify(medicalRecordService, never()).getRecordsForPatient(any());
+     }
+ }
+diff --git a/optimed/src/test/java/com/optimed/web/PatientControllerTest.java b/optimed/src/test/java/com/optimed/web/PatientControllerTest.java
+index a81240b..a4faeb7 100644
+--- a/optimed/src/test/java/com/optimed/web/PatientControllerTest.java
++++ b/optimed/src/test/java/com/optimed/web/PatientControllerTest.java
+@@ -8,7 +8,7 @@ import com.optimed.dto.NotificationRequest;
+ import com.optimed.entity.*;
+ import com.optimed.entity.enums.AppointmentStatus;
+ import com.optimed.entity.enums.Specialization;
+-import com.optimed.exception.AccessDeniedException;
++import com.optimed.exception.BookingConflictException;
+ import com.optimed.service.*;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+@@ -50,6 +50,9 @@ class PatientControllerTest {
+ 
+     @MockitoBean
+     private AppointmentService appointmentService;
++
++    @MockitoBean
++    private AccessGuard accessGuard;
+     @MockitoBean
+     private DoctorProfileService doctorProfileService;
+     @MockitoBean
+@@ -128,8 +131,6 @@ class PatientControllerTest {
+         request.setSpecialization(Specialization.CARDIOLOGY);
+ 
+         when(patientService.getPatientByUsername("patient1")).thenReturn(Optional.of(patientProfile));
+-        when(appointmentService.isDoctorAvailable(doctorId, appointmentDate, appointmentTime)).thenReturn(true);
+-        when(doctorProfileService.doesDoctorHaveTimeSlot(doctorId, appointmentTime)).thenReturn(true);
+         doNothing().when(appointmentService).createAppointment(any(AppointmentRequest.class));
+ 
+         mockMvc.perform(post("/patient/appointments")
+@@ -155,7 +156,8 @@ class PatientControllerTest {
+         request.setSpecialization(Specialization.CARDIOLOGY);
+ 
+         when(patientService.getPatientByUsername("patient1")).thenReturn(Optional.of(patientProfile));
+-        when(appointmentService.isDoctorAvailable(doctorId, appointmentDate, appointmentTime)).thenReturn(false);
++        doThrow(new BookingConflictException("This doctor is already booked at the selected date and time."))
++                .when(appointmentService).createAppointment(any(AppointmentRequest.class));
+ 
+         List<DoctorProfile> doctors = Collections.singletonList(doctorProfile);
+         when(doctorProfileService.findDoctorsBySpecialization(Specialization.CARDIOLOGY)).thenReturn(doctors);
+@@ -164,7 +166,7 @@ class PatientControllerTest {
+                         .flashAttr("appointmentRequest", request))
+                 .andExpect(status().isOk())
+                 .andExpect(view().name("patient/appointments/create"))
+-                .andExpect(model().attribute("error", "Doctor is not available at the selected time."))
++                .andExpect(model().attribute("error", "This doctor is already booked at the selected date and time."))
+                 .andExpect(model().attribute("doctors", doctors));
+     }
+ 
+@@ -182,14 +184,47 @@ class PatientControllerTest {
+         request.setSpecialization(Specialization.CARDIOLOGY);
+ 
+         when(patientService.getPatientByUsername("patient1")).thenReturn(Optional.of(patientProfile));
+-        when(appointmentService.isDoctorAvailable(doctorId, appointmentDate, appointmentTime)).thenReturn(true);
+-        when(doctorProfileService.doesDoctorHaveTimeSlot(doctorId, appointmentTime)).thenReturn(false);
++        doThrow(new BookingConflictException("The selected time slot is not available for this doctor."))
++                .when(appointmentService).createAppointment(any(AppointmentRequest.class));
++
++        mockMvc.perform(post("/patient/appointments")
++                        .flashAttr("appointmentRequest", request))
++                .andExpect(status().isOk())
++                .andExpect(view().name("patient/appointments/create"))
++                .andExpect(model().attribute("error", "The selected time slot is not available for this doctor."));
++    }
++
++    @Test
++    @WithMockUser(username = "patient1", roles = {"PATIENT"})
++    void shouldRejectAppointmentInThePast() throws Exception {
++        AppointmentRequest request = new AppointmentRequest();
++        request.setDoctorId(UUID.randomUUID());
++        request.setAppointmentDate(LocalDate.now().minusDays(1));
++        request.setAppointmentTime(LocalTime.of(10, 0));
+ 
+         mockMvc.perform(post("/patient/appointments")
+                         .flashAttr("appointmentRequest", request))
+                 .andExpect(status().isOk())
+                 .andExpect(view().name("patient/appointments/create"))
+-                .andExpect(model().attribute("error", "The selected time slot does not exist for this doctor."));
++                .andExpect(model().attribute("error", "The appointment date can't be in the past"));
++
++        verify(appointmentService, never()).createAppointment(any());
++    }
++
++    @Test
++    @WithMockUser(username = "patient1", roles = {"PATIENT"})
++    void shouldNotRescheduleIntoThePast() throws Exception {
++        UUID appointmentId = appointment.getId();
++        when(accessGuard.appointmentForPatient(appointmentId, "patient1")).thenReturn(appointment);
++
++        mockMvc.perform(post("/patient/appointments/{appointmentId}/reschedule", appointmentId)
++                        .param("newDate", LocalDate.now().minusDays(1).toString())
++                        .param("newTime", "10:00"))
++                .andExpect(status().isOk())
++                .andExpect(view().name("patient/appointments/reschedule-appointment"))
++                .andExpect(model().attribute("error", "The new date can't be in the past"));
++
++        verify(appointmentService, never()).rescheduleAppointment(any(), any(), any());
+     }
+ 
+     @Test
+diff --git a/optimed/src/test/java/com/optimed/web/PrescriptionControllerTest.java b/optimed/src/test/java/com/optimed/web/PrescriptionControllerTest.java
+index 21fa9fd..ba45f6f 100644
+--- a/optimed/src/test/java/com/optimed/web/PrescriptionControllerTest.java
++++ b/optimed/src/test/java/com/optimed/web/PrescriptionControllerTest.java
+@@ -1,35 +1,41 @@
+ package com.optimed.web;
+ 
+ import com.optimed.TestSecurityConfig;
++import com.optimed.dto.PrescriptionRequest;
+ import com.optimed.entity.DoctorProfile;
+ import com.optimed.entity.PatientProfile;
+ import com.optimed.entity.Prescription;
++import com.optimed.service.AccessGuard;
++import com.optimed.service.DoctorService;
+ import com.optimed.service.PrescriptionService;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+-import org.junit.jupiter.api.extension.ExtendWith;
+-import org.mockito.Mockito;
+-import org.mockito.junit.jupiter.MockitoExtension;
++import org.mockito.ArgumentCaptor;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+ import org.springframework.context.annotation.Import;
+ import org.springframework.http.MediaType;
++import org.springframework.security.access.AccessDeniedException;
+ import org.springframework.security.test.context.support.WithMockUser;
+ import org.springframework.test.context.bean.override.mockito.MockitoBean;
+ import org.springframework.test.web.servlet.MockMvc;
+ 
+ import java.time.LocalDate;
+ import java.util.List;
++import java.util.Optional;
+ import java.util.UUID;
+ 
++import static org.assertj.core.api.Assertions.assertThat;
+ import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.doThrow;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+ 
+ @WebMvcTest(PrescriptionController.class)
+-@ExtendWith(MockitoExtension.class)
+ @Import(TestSecurityConfig.class)
+ class PrescriptionControllerTest {
+ 
+@@ -39,22 +45,25 @@ class PrescriptionControllerTest {
+     @MockitoBean
+     private PrescriptionService prescriptionService;
+ 
+-    private UUID doctorId;
++    @MockitoBean
++    private DoctorService doctorService;
++
++    @MockitoBean
++    private AccessGuard accessGuard;
++
+     private UUID patientId;
+     private DoctorProfile doctor;
+-    private PatientProfile patient;
+     private Prescription prescription;
+ 
+     @BeforeEach
+     void setUp() {
+-        doctorId = UUID.randomUUID();
+         patientId = UUID.randomUUID();
+         doctor = DoctorProfile.builder()
+-                .id(doctorId)
++                .id(UUID.randomUUID())
+                 .fullName("Dr. Smith")
+                 .build();
+ 
+-        patient = PatientProfile.builder()
++        PatientProfile patient = PatientProfile.builder()
+                 .id(patientId)
+                 .fullName("Alice")
+                 .build();
+@@ -71,28 +80,77 @@ class PrescriptionControllerTest {
+ 
+     @Test
+     @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
+-    void shouldCreatePrescription() throws Exception {
+-        Mockito.doNothing().when(prescriptionService).createPrescription(any());
++    void createPrescription_usesLoggedInDoctorNotFormValue() throws Exception {
++        when(doctorService.findByUsername("doctorUser")).thenReturn(Optional.of(doctor));
+ 
+         mockMvc.perform(post("/doctor/prescription")
+                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                         .param("patientId", patientId.toString())
+-                        .param("doctorId", doctorId.toString())
++                        .param("doctorId", UUID.randomUUID().toString()) // someone else's id: must be ignored
+                         .param("medicationDetails", "Paracetamol")
+                         .param("dosageInstructions", "Take 1 tablet every 8 hours"))
+                 .andExpect(status().isOk())
+                 .andExpect(content().string("Prescription saved successfully!"));
++
++        ArgumentCaptor<PrescriptionRequest> saved = ArgumentCaptor.forClass(PrescriptionRequest.class);
++        verify(prescriptionService).createPrescription(saved.capture());
++        assertThat(saved.getValue().getDoctorId()).isEqualTo(doctor.getId());
++        verify(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
+     }
+ 
+     @Test
+     @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
+-    void shouldReturnPrescriptionsForPatient() throws Exception {
++    void createPrescription_rejectsMissingMedication() throws Exception {
++        mockMvc.perform(post("/doctor/prescription")
++                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
++                        .param("patientId", patientId.toString())
++                        .param("medicationDetails", "")
++                        .param("dosageInstructions", "Take 1 tablet every 8 hours"))
++                .andExpect(status().isBadRequest());
++
++        verify(prescriptionService, never()).createPrescription(any());
++    }
++
++    @Test
++    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
++    void createPrescription_forbiddenForPatientDoctorDoesNotTreat() throws Exception {
++        doThrow(new AccessDeniedException("Not your patient"))
++                .when(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
++
++        mockMvc.perform(post("/doctor/prescription")
++                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
++                        .param("patientId", patientId.toString())
++                        .param("medicationDetails", "Paracetamol")
++                        .param("dosageInstructions", "Take 1 tablet every 8 hours"))
++                .andExpect(status().isForbidden());
++
++        verify(prescriptionService, never()).createPrescription(any());
++    }
++
++    @Test
++    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
++    void getPrescriptions_returnsDtosWithoutEntityRelations() throws Exception {
+         when(prescriptionService.getPrescriptionsForPatient(patientId)).thenReturn(List.of(prescription));
+ 
+         mockMvc.perform(get("/doctor/prescriptions/{patientId}", patientId))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.size()").value(1))
+                 .andExpect(jsonPath("$[0].medicationDetails").value("Paracetamol"))
+-                .andExpect(jsonPath("$[0].dosageInstructions").value("Take 1 tablet every 8 hours"));
++                .andExpect(jsonPath("$[0].dosageInstructions").value("Take 1 tablet every 8 hours"))
++                .andExpect(jsonPath("$[0].doctorName").value("Dr. Smith"))
++                .andExpect(jsonPath("$[0].patient").doesNotExist())
++                .andExpect(jsonPath("$[0].doctor").doesNotExist());
++
++        verify(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
++    }
++
++    @Test
++    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
++    void getPrescriptions_forbiddenForPatientDoctorDoesNotTreat() throws Exception {
++        doThrow(new AccessDeniedException("Not your patient"))
++                .when(accessGuard).requireDoctorTreatsPatient(patientId, "doctorUser");
++
++        mockMvc.perform(get("/doctor/prescriptions/{patientId}", patientId))
++                .andExpect(status().isForbidden());
+     }
+ }
+-- 
+2.43.0
+
