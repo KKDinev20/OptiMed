@@ -1,228 +1,86 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<div th:replace="~{dashboard_fragments/head :: head}"></div>
-<title>
-    Appointments
-</title>
-<body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
-       id="sidenav-main">
-    <div th:replace="~{doctor/fragments/sidebar :: sidebar}"></div>
-</aside>
-
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-    <div th:replace="~{doctor/fragments/navbar :: navbar}"></div>
-    <div class="container-fluid py-2">
-        <div class="row">
-            <div class="col-12">
-                <div class="card my-4">
-                    <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
-                        <div class="bg-gradient-dark shadow-dark border-radius-lg pt-4 pb-3">
-                            <h6 class="text-white text-capitalize ps-3">Appointments Overview</h6>
-                        </div>
-                    </div>
-
-                    <!-- Search Form -->
-                    <div class="card-body px-0 pb-2">
-                        <form action="/doctor/appointments" class="row g-2 px-3 pb-3" method="get">
-                            <div class="col-md-4">
-                                <input
-                                        aria-label="Patient name search"
-                                        class="form-control border-2 rounded-3 shadow-sm"
-                                        name="patientName"
-                                        placeholder="Search by patient name"
-                                        type="text"
-                                >
-                            </div>
-
-                            <div class="col-md-2">
-                                <select
-                                        aria-label="Appointment status filter"
-                                        class="form-select border-2 rounded-3 shadow-sm"
-                                        name="status"
-                                >
-                                    <option value="">All</option>
-                                    <option value="BOOKED">Booked</option>
-                                    <option value="CONFIRMED">Confirmed</option>
-                                    <option value="CANCELED">Canceled</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <div class="d-flex gap-2">
-                                    <input
-                                            aria-label="Start date filter"
-                                            class="form-control border-2 rounded-3 shadow-sm"
-                                            name="startDate"
-                                            placeholder="From date"
-                                            type="date"
-                                    >
-                                    <input
-                                            aria-label="End date filter"
-                                            class="form-control border-2 rounded-3 shadow-sm"
-                                            name="endDate"
-                                            placeholder="To date"
-                                            type="date"
-                                    >
-                                </div>
-                            </div>
-
-                            <div class="col-md-3 d-flex justify-content-end align-items-center">
-                                <button
-                                        aria-label="Apply filters"
-                                        class="btn btn-primary rounded-3 px-4 hover-shadow"
-                                        type="submit"
-                                >
-                                    Search
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    <div class="table p-0">
-                        <table class="table align-items-center mb-0">
-                            <thead>
-                            <tr>
-                                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                    Patient
-                                </th>
-                                <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">
-                                    Date
-                                </th>
-                                <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                    Time
-                                </th>
-                                <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                    Status
-                                </th>
-                                <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                    Actions
-                                </th>
-                            </tr>
-                            </thead>
-
-                            <tbody>
-                            <tr th:each="appointment : ${appointments}">
-                                <td>
-                                    <div class="d-flex px-2 py-1">
-                                        <div>
-                                            <img alt="patient"
-                                                 class="avatar avatar-sm me-3 border-radius-lg" th:src="${appointment.patient.avatarUrl ?: '/assets/img/default-avatar.png'}">
-                                        </div>
-                                        <div class="d-flex flex-column justify-content-center">
-                                            <h6 class="mb-0 text-sm" th:text="${appointment.patient.fullName}">John
-                                                Doe</h6>
-                                            <p class="text-xs text-secondary mb-0"
-                                               th:text="${appointment.patient.gender}">Male</p>
-                                        </div>
-                                    </div>
-                                </td>
-
-                                <td>
-                                    <p class="text-xs font-weight-bold mb-0"
-                                       th:text="${#temporals.format(appointment.appointmentDate, 'yyyy-MM-dd')}">
-                                        2023-12-15</p>
-                                </td>
-
-                                <td class="align-middle text-center">
-                                        <span class="text-secondary text-xs font-weight-bold"
-                                              th:text="${#temporals.format(appointment.appointmentTime, 'HH:mm')}">14:30</span>
-                                </td>
-
-                                <td class="align-middle text-center">
-                                        <span th:classappend="${appointment.status == appointment.status.CONFIRMED ? 'badge badge-sm bg-gradient-success' :
-                                                                (appointment.status == appointment.status.BOOKED ? 'badge badge-sm bg-gradient-warning' :
-                                                                (appointment.status == appointment.status.CANCELED ? 'badge badge-sm bg-gradient-danger' : 'badge badge-sm bg-gradient-secondary'))}"
-                                              th:text="${appointment.status}">CONFIRMED</span>
-                                </td>
-
-                                <td class="align-middle text-center">
-                                    <div class="dropdown">
-                                        <button aria-expanded="false" class="btn btn-secondary"
-                                                data-bs-toggle="dropdown"
-                                                type="button">
-                                            Actions
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li>
-                                                <a class="dropdown-item"
-                                                   th:href="@{/doctor/appointments/{id}(id=${appointment.id})}">
-                                                    View Details
-                                                </a>
-                                            </li>
-
-                                            <li th:if="${appointment.status == appointment.status.BOOKED}">
-                                                <form method="post"
-                                                      th:action="@{/doctor/appointments/{appointmentId}/approve(appointmentId=${appointment.id})}">
-                                                    <button class="dropdown-item text-success" type="submit">Approve
-                                                    </button>
-                                                </form>
-                                                <form method="post"
-                                                      th:action="@{/doctor/appointments/{appointmentId}/reject(appointmentId=${appointment.id})}">
-                                                    <button class="dropdown-item text-danger" type="submit">Reject
-                                                    </button>
-                                                </form>
-                                            </li>
-
-                                            <li th:if="${appointment.status == appointment.status.CONFIRMED}">
-                                                <form method="post"
-                                                      th:action="@{/doctor/appointments/{appointmentId}/cancel(appointmentId=${appointment.id})}">
-                                                    <button class="dropdown-item text-warning" type="submit">Cancel
-                                                    </button>
-                                                </form>
-                                                <form method="get"
-                                                      th:action="@{/doctor/appointments/{appointmentId}/reschedule(appointmentId=${appointment.id})}">
-                                                    <button class="dropdown-item text-warning" type="submit">
-                                                        Reschedule
-                                                    </button>
-                                                </form>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </td>
-
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="d-flex justify-content-center mt-3">
-                        <nav aria-label="Page navigation">
-                            <ul class="pagination">
-                                <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
-                                    <a aria-label="Previous"
-                                       class="page-link"
-                                       th:href="@{/doctor/appointments(page=${currentPage - 1}, size=${size})}">
-                                        <span aria-hidden="true">&laquo;</span>
-                                    </a>
-                                </li>
-
-                                <li class="page-item" th:classappend="${i == currentPage ? 'active' : ''}"
-                                    th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
-                                    <a class="page-link"
-                                       th:href="@{/doctor/appointments(page=${i}, size=${size})}"
-                                       th:text="${i + 1}"></a>
-                                </li>
-
-                                <li class="page-item"
-                                    th:classappend="${currentPage == totalPages - 1 ? 'disabled' : ''}">
-                                    <a aria-label="Next"
-                                       class="page-link"
-                                       th:href="@{/doctor/appointments(page=${currentPage + 1}, size=${size})}">
-                                        <span aria-hidden="true">&raquo;</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </nav>
-                    </div>
-
-                </div>
+<head th:replace="~{dashboard_fragments/head :: head('Appointments')}"></head>
+<body class="om-app">
+<nav th:replace="~{doctor/fragments/sidebar :: sidebar}"></nav>
+<div class="om-main">
+    <header th:replace="~{doctor/fragments/navbar :: navbar}"></header>
+    <main class="om-page">
+        <div class="om-head">
+            <div>
+                <h1>Appointments</h1>
             </div>
         </div>
-    </div>
-    </div>
-    <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
-</main>
+        <div th:replace="~{dashboard_fragments/ui :: messages}"></div>
+        <form action="/doctor/appointments" class="om-filters" data-keep-filters method="get">
+            <div class="om-grow">
+                <label class="form-label" for="f-name">Patient</label>
+                <input class="form-control" id="f-name" name="patientName" placeholder="Search by name" type="search"/>
+            </div>
+            <div>
+                <label class="form-label" for="f-status">Status</label>
+                <select class="form-select" id="f-status" name="status">
+                    <option value="">All</option>
+                    <option value="BOOKED">Booked</option>
+                    <option value="CONFIRMED">Confirmed</option>
+                    <option value="CANCELED">Canceled</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="f-from">From</label>
+                <input class="form-control" id="f-from" name="startDate" type="date"/>
+            </div>
+            <div>
+                <label class="form-label" for="f-to">To</label>
+                <input class="form-control" id="f-to" name="endDate" type="date"/>
+            </div>
+            <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+        <div class="om-panel om-panel-flush">
+            <table class="om-table" th:unless="${appointments == null or appointments.empty}">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Patient</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="appointment : ${appointments}">
+                    <td><div th:replace="~{dashboard_fragments/ui :: when(${appointment.appointmentDate}, ${appointment.appointmentTime})}"></div></td>
+                    <td><div class="om-person">
+                                <span th:replace="~{dashboard_fragments/ui :: avatar(${appointment.patient.avatarUrl}, ${appointment.patient.fullName}, '')}"></span>
+                                <div>
+                                    <strong th:text="${appointment.patient.fullName}">Anna Berg</strong>
+                                    <span class="om-sub" th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(appointment.patient.gender, '_', ' ')))}">Cardiology</span>
+                                </div>
+                            </div></td>
+                    <td><span th:replace="~{dashboard_fragments/ui :: status(${appointment.status})}"></span></td>
+                    <td>
+                        <div class="om-actions">
+                            <form method="post" th:action="@{/doctor/appointments/{id}/approve(id=${appointment.id})}" th:if="${appointment.status.name() == 'BOOKED'}">
+                                <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+                            </form>
+                            <form method="post" th:action="@{/doctor/appointments/{id}/reject(id=${appointment.id})}" th:if="${appointment.status.name() == 'BOOKED'}">
+                                <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+                            </form>
+                            <a class="btn btn-secondary btn-sm" th:href="@{/doctor/appointments/{id}/reschedule(id=${appointment.id})}" th:if="${appointment.status.name() == 'CONFIRMED'}">Reschedule</a>
+                            <form method="post" th:action="@{/doctor/appointments/{id}/cancel(id=${appointment.id})}" th:if="${appointment.status.name() == 'CONFIRMED'}">
+                                <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                            </form>
+                            <a class="btn btn-secondary btn-sm" th:href="@{/doctor/appointments/{id}(id=${appointment.id})}">Details</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="om-empty" th:if="${appointments == null or appointments.empty}">No appointments found.</div>
+        </div>
+        <nav th:replace="~{dashboard_fragments/ui :: pager('/doctor/appointments', ${currentPage}, ${totalPages}, ${size})}"></nav>
+    </main>
+    <footer th:replace="~{dashboard_fragments/footer :: footer}"></footer>
+</div>
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 </body>
 </html>

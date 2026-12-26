@@ -7,11 +7,13 @@ import com.optimed.repository.PatientRepository;
 import com.optimed.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class DashboardService {
 
     private final UserRepository userRepository;

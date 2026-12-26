@@ -1,153 +1,45 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<div th:replace="~{dashboard_fragments/head :: head}"></div>
-<title>
-    Dashboard
-</title>
-<body class="g-sidenav-show  bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2  bg-white my-2"
-       id="sidenav-main">
-    <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{dashboard_fragments/head :: head('Dashboard')}"></head>
+<body class="om-app">
+<nav th:replace="~{admin/fragments/sidebar :: sidebar}"></nav>
+<div class="om-main">
+    <header th:replace="~{admin/fragments/navbar :: navbar}"></header>
+    <main class="om-page">
+        <div class="om-head">
+            <div>
+                <h1>Dashboard</h1>
+            </div>
+        </div>
+        <div th:replace="~{dashboard_fragments/ui :: messages}"></div>
 
-</aside>
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg ">
-    <!-- Navbar -->
-    <div th:replace="~{admin/fragments/navbar :: navbar}"></div>
-    <!-- End Navbar -->
-    <div class="container-fluid py-2">
-        <div class="row">
-            <div class="ms-3">
-                <h3 class="mb-0 h4 font-weight-bolder">Dashboard</h3>
-                <p class="mb-4">
-                    Monitor appointments, patient engagement, and practice metrics across all locations.
-                </p>
-            </div>
-            <div class="col-xl-3 col-sm-6">
-                <div class="card">
-                    <div class="card-header p-2 ps-3">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <p class="text-sm mb-0 text-capitalize">Total Users</p>
-                                <h4 class="mb-0" id="totalUsers" th:text="${totalUsers}">0</h4>
-                            </div>
-                            <div class="icon icon-md icon-shape bg-gradient-dark shadow-primary text-center border-radius-lg">
-                                <i class="material-symbols-rounded opacity-10">group</i>
-                            </div>
-                        </div>
-                    </div>
-                    <hr class="dark horizontal my-0">
-                    <div class="card-footer p-2 ps-3">
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-sm-6">
-                <div class="card">
-                    <div class="card-header p-2 ps-3">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <p class="text-sm mb-0 text-capitalize">Total Doctors</p>
-                                <h4 class="mb-0" id="totalDoctors" th:text="${totalDoctors}">0</h4>
-                            </div>
-                            <div class="icon icon-md icon-shape bg-gradient-dark shadow-primary text-center border-radius-lg">
-                                <i class="material-symbols-rounded opacity-10">group</i>
-                            </div>
-                        </div>
-                    </div>
-                    <hr class="dark horizontal my-0">
-                    <div class="card-footer p-2 ps-3">
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-sm-6">
-                <div class="card">
-                    <div class="card-header p-2 ps-3">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <p class="text-sm mb-0 text-capitalize">Total Patients</p>
-                                <h4 class="mb-0" id="totalPatients" th:text="${totalPatients}">0</h4>
-                            </div>
-                            <div class="icon icon-md icon-shape bg-gradient-dark shadow-primary text-center border-radius-lg">
-                                <i class="material-symbols-rounded opacity-10">group</i>
-                            </div>
-                        </div>
-                    </div>
-                    <hr class="dark horizontal my-0">
-                    <div class="card-footer p-2 ps-3">
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-sm-6">
-                <div class="card">
-                    <div class="card-header p-2 ps-3">
-                        <div class="d-flex justify-content-between">
-                            <div>
-                                <p class="text-sm mb-0 text-capitalize">Total Appointments</p>
-                                <h4 class="mb-0" id="totalAppointments" th:text="${totalAppointments}">0</h4>
-                            </div>
-                            <div class="icon icon-md icon-shape bg-gradient-dark shadow-primary text-center border-radius-lg">
-                                <i class="material-symbols-rounded opacity-10">group</i>
-                            </div>
-                        </div>
-                    </div>
-                    <hr class="dark horizontal my-0">
-                    <div class="card-footer p-2 ps-3">
-                    </div>
-                </div>
-            </div>
+        <div class="om-panel om-figures">
+            <a th:href="@{/admin/manage-users}"><strong id="totalUsers" th:text="${totalUsers}">0</strong>Users</a>
+            <div><strong id="totalDoctors" th:text="${totalDoctors}">0</strong>Doctors</div>
+            <div><strong id="totalPatients" th:text="${totalPatients}">0</strong>Patients</div>
+            <a th:href="@{/admin/manage-appointments}"><strong id="totalAppointments" th:text="${totalAppointments}">0</strong>Appointments</a>
         </div>
-        <div class="row">
-            <div class="row">
-                <div class="row">
-                    <div class="col-lg-4 col-md-6 mt-4 mb-4">
-                        <div class="card">
-                            <div class="card-body">
-                                <h6 class="mb-0">Appointments by Status</h6>
-                                <div class="pe-2">
-                                    <div class="chart">
-                                        <canvas class="chart-canvas" height="170" id="appointment-bars"></canvas>
-                                    </div>
-                                </div>
-                                <hr class="dark horizontal">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 col-md-6 mt-4 mb-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <h6 class="mb-0">Booked Appointments</h6>
-                                <div class="pe-2">
-                                    <div class="chart">
-                                        <canvas class="chart-canvas" height="170" id="chart-booked-line"></canvas>
-                                    </div>
-                                </div>
-                                <hr class="dark horizontal">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 mt-4 mb-3">
-                        <div class="card">
-                            <div class="card-body">
-                                <h6 class="mb-0">Confirmed Appointments</h6>
-                                <div class="pe-2">
-                                    <div class="chart">
-                                        <canvas class="chart-canvas" height="170" id="chart-line-tasks"></canvas>
-                                    </div>
-                                </div>
-                                <hr class="dark horizontal">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="om-grid om-grid-3">
+            <section class="om-panel">
+                <div class="om-panel-head"><h2>Appointments by status</h2></div>
+                <div class="om-chart"><canvas aria-label="Appointments by status" id="appointment-bars" role="img"></canvas></div>
+            </section>
+            <section class="om-panel">
+                <div class="om-panel-head"><h2>Booked appointments</h2></div>
+                <div class="om-chart"><canvas aria-label="Booked appointments" id="chart-booked-line" role="img"></canvas></div>
+            </section>
+            <section class="om-panel">
+                <div class="om-panel-head"><h2>Confirmed appointments</h2></div>
+                <div class="om-chart"><canvas aria-label="Confirmed appointments" id="chart-line-tasks" role="img"></canvas></div>
+            </section>
         </div>
-        <div class="row mb-4">
-            <div th:replace="~{admin/fragments/recent-users :: recent-users}"></div>
-            <div th:replace="~{admin/fragments/recent-appointments :: recent-appointments}"></div>
+        <div class="om-grid om-grid-2">
+            <section th:replace="~{admin/fragments/recent-appointments :: recent-appointments}"></section>
+            <section th:replace="~{admin/fragments/recent-users :: recent-users}"></section>
         </div>
-        <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
-    </div>
-</main>
-<!--   Core JS Files   -->
+    </main>
+    <footer th:replace="~{dashboard_fragments/footer :: footer}"></footer>
+</div>
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 <div th:replace="~{admin/fragments/charts-scripts :: charts-scripts}"></div>
 </body>

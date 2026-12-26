@@ -1,96 +1,42 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <div th:replace="~{dashboard_fragments/head :: head}"></div>
-    <title>Appointment Details</title>
-</head>
-<body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
-       id="sidenav-main">
-    <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
-</aside>
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-    <div th:replace="~{patient/fragments/navbar :: navbar}"></div>
-    <div class="container-fluid py-4">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-gradient-primary-to-secondary">
-                <h4 class="text-dark mb-0">Appointment Details</h4>
+<head th:replace="~{dashboard_fragments/head :: head('Appointment')}"></head>
+<body class="om-app">
+<nav th:replace="~{patient/fragments/sidebar :: sidebar}"></nav>
+<div class="om-main">
+    <header th:replace="~{patient/fragments/navbar :: navbar}"></header>
+    <main class="om-page">
+        <a class="om-back" th:href="@{/patient/appointments}"><span aria-hidden="true" class="icon">arrow_back</span>All appointments</a>
+        <div class="om-head"><h1>Appointment</h1></div>
+        <div th:replace="~{dashboard_fragments/ui :: messages}"></div>
+        <section class="om-panel om-next">
+            <span th:replace="~{dashboard_fragments/ui :: leaf(${appointment.appointmentDate}, 'om-leaf-lg')}"></span>
+            <div class="om-next-body">
+                <h2><span th:text="${#temporals.format(appointment.appointmentDate, 'EEEE')}">Monday</span> at <span th:text="${#temporals.format(appointment.appointmentTime, 'HH:mm')}">09:30</span></h2>
+                <p th:text="${appointment.reason}">Check-up</p>
             </div>
-            <div class="card-body">
-                <h5 class="mb-4">Patient Information</h5>
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <strong>Name:</strong>
-                        <span class="text-muted ms-2" th:text="${appointment.patient.fullName}"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Email:</strong>
-                        <span class="text-muted ms-2" th:text="${appointment.patient.email}"></span>
-                    </div>
-                </div>
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <strong>Phone:</strong>
-                        <span class="text-muted ms-2" th:text="${appointment.patient.phoneNumber}"></span>
-                    </div>
-                </div>
-
-                <h5 class="mb-4 mt-4">Appointment Details</h5>
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <strong>Date:</strong>
-                        <span class="text-muted ms-2"
-                              th:text="${#temporals.format(appointment.appointmentDate, 'dd/MM/yyyy')}"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Time:</strong>
-                        <span class="text-muted ms-2"
-                              th:text="${#temporals.format(appointment.appointmentTime, 'HH:mm')}"></span>
-                    </div>
-                </div>
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <strong>Status:</strong>
-                        <span class="text-muted ms-2" th:text="${appointment.status}"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Reason:</strong>
-                        <span class="text-muted ms-2" th:text="${appointment.reason}"></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-gradient-warning-to-info">
-                <h4 class="text-dark mb-0">Reschedule Appointment</h4>
-            </div>
-            <div class="card-body">
-                <form class="row mt-4"
-                      method="post"
-                      th:action="@{/patient/appointments/{id}/reschedule(id=${appointment.id})}">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">New Date:</label>
-                        <input class="form-control shadow-sm border-2"
-                               name="newDate"
-                               required
-                               type="date">
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">New Time:</label>
-                        <input class="form-control shadow-sm border-2"
-                               name="newTime"
-                               required
-                               type="time">
-                    </div>
-                    <button class="btn btn-warning shadow-sm" type="submit">
-                        <i class="fas fa-calendar-clock me-2"></i>Reschedule
-                    </button>
+            <span th:replace="~{dashboard_fragments/ui :: status(${appointment.status})}"></span>
+        </section>
+        <div class="om-grid om-grid-2">
+            <section class="om-panel">
+                <div class="om-panel-head"><h2>Your details</h2></div>
+                <dl class="om-dl">
+                    <dt>Name</dt><dd th:text="${appointment.patient.fullName}">Anna Berg</dd>
+                    <dt>Email</dt><dd th:text="${appointment.patient.email}">anna@example.com</dd>
+                    <dt>Phone</dt><dd th:text="${appointment.patient.phoneNumber}">555 0100</dd>
+                </dl>
+            </section>
+            <section class="om-panel">
+                <div class="om-panel-head"><h2>Reschedule</h2></div>
+                <form method="post" th:action="@{/patient/appointments/{id}/reschedule(id=${appointment.id})}">
+                    <div th:replace="~{dashboard_fragments/ui :: datetime}"></div>
+                    <div class="om-form-foot"><button class="btn btn-primary" type="submit">Reschedule</button></div>
                 </form>
-            </div>
+            </section>
         </div>
-    </div>
-</main>
-<div th:replace="~{dashboard_fragments/footer :: footer}"></div>
+    </main>
+    <footer th:replace="~{dashboard_fragments/footer :: footer}"></footer>
+</div>
+<div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 </body>
 </html>

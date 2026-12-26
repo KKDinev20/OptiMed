@@ -9,6 +9,7 @@ import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.repository.AppointmentRepository;
 import com.optimed.repository.DoctorRepository;
 import com.optimed.repository.PatientRepository;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;

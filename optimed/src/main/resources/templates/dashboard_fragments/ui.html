@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Small pieces used on every page. Change one here and it changes everywhere.
+  th:replace runs before th:if and th:each, so put conditions on a parent element.
+-->
+<body>
+
+<!-- Photo, with the person's initial behind it when there is no photo -->
+<span class="om-avatar" th:classappend="${big}" th:fragment="avatar(photo, person, big)">
+    <span aria-hidden="true" th:text="${#strings.isEmpty(person) ? '?' : #strings.toUpperCase(#strings.substring(person, 0, 1))}">A</span>
+    <img alt="" onerror="this.remove()" th:if="${!#strings.isEmpty(photo)}" th:src="${photo}"/>
+</span>
+
+<!-- Appointment status -->
+<span class="om-status" th:classappend="${'om-status-' + status}" th:fragment="status(status)"
+      th:text="${#strings.capitalize(#strings.toLowerCase(status))}">Confirmed</span>
+
+<!-- Calendar leaf -->
+<span class="om-leaf" th:classappend="${big}" th:fragment="leaf(day, big)">
+    <span th:text="${#temporals.format(day, 'MMM')}">Dec</span>
+    <b th:text="${#temporals.day(day)}">14</b>
+</span>
+
+<!-- Calendar leaf with weekday and time beside it -->
+<div class="om-when" th:fragment="when(day, time)">
+    <span th:replace="~{dashboard_fragments/ui :: leaf(${day}, '')}"></span>
+    <span>
+        <strong th:text="${time == null ? '' : #temporals.format(time, 'HH:mm')}">09:30</strong>
+        <span class="om-sub" th:text="${#temporals.format(day, #temporals.year(day) == #temporals.year(#temporals.createNow()) ? 'EEEE' : 'EEEE, yyyy')}">Monday</span>
+    </span>
+</div>
+
+<!-- Weekdays a doctor works -->
+<ul class="om-week" th:fragment="week(days)">
+    <li th:classappend="${days != null and days.contains(d) ? 'on' : ''}"
+        th:each="d : ${T(java.time.DayOfWeek).values()}"
+        th:text="${#strings.capitalize(#strings.toLowerCase(#strings.substring(d, 0, 2)))}">Mo</li>
+</ul>
+
+<!-- Page links -->
+<nav aria-label="Pages" th:fragment="pager(base, current, total, perPage)">
+    <ul class="pagination" th:if="${total > 1}">
+        <li class="page-item" th:classappend="${current == 0 ? 'disabled' : ''}">
+            <a class="page-link" th:href="@{${base}(page=${current - 1},size=${perPage})}">Previous</a>
+        </li>
+        <li class="page-item" th:classappend="${i == current ? 'active' : ''}" th:each="i : ${#numbers.sequence(0, total - 1)}">
+            <a class="page-link" th:href="@{${base}(page=${i},size=${perPage})}" th:text="${i + 1}">1</a>
+        </li>
+        <li class="page-item" th:classappend="${current == total - 1 ? 'disabled' : ''}">
+            <a class="page-link" th:href="@{${base}(page=${current + 1},size=${perPage})}">Next</a>
+        </li>
+    </ul>
+</nav>
+
+<!-- Messages after an action -->
+<div th:fragment="messages">
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}">Something went wrong</div>
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}">Saved</div>
+</div>
+
+<!-- New date and time, used by every reschedule form -->
+<div class="row g-3" th:fragment="datetime">
+    <div class="col-sm-6">
+        <label class="form-label w-100">New date
+            <input class="form-control mt-1" name="newDate" required type="date"/>
+        </label>
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label w-100">New time
+            <input class="form-control mt-1" name="newTime" required type="time"/>
+        </label>
+    </div>
+</div>
+
+</body>
+</html>

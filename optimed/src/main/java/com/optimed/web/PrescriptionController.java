@@ -1,7 +1,10 @@
 package com.optimed.web;
 
 import com.optimed.dto.PrescriptionRequest;
+import com.optimed.entity.PatientProfile;
 import com.optimed.entity.Prescription;
+import com.optimed.service.AccessGuard;
+import com.optimed.service.PatientService;
 import com.optimed.service.PrescriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,8 @@ import java.util.UUID;
 @PreAuthorize("hasRole('DOCTOR')")
 public class PrescriptionController {
     private final PrescriptionService prescriptionService;
+    private final PatientService patientService;
+    private final AccessGuard accessGuard;
 
     @PostMapping("/prescription")
     public ResponseEntity<String> createPrescription(
@@ -32,6 +37,8 @@ public class PrescriptionController {
 
     @GetMapping("/prescriptions/{patientId}")
     public List<Prescription> getPrescriptions(@PathVariable UUID patientId) {
+        PatientProfile patientProfile = patientService.getPatientById(patientId);
+        accessGuard.requireDoctorTreatsPatient(patientId, patientProfile.getUser().getUsername());
         return prescriptionService.getPrescriptionsForPatient(patientId);
     }
 }

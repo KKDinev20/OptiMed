@@ -2,18 +2,21 @@ package com.optimed.scheduler;
 
 import com.optimed.entity.Appointment;
 import com.optimed.entity.enums.AppointmentStatus;
+import com.optimed.exception.GlobalExceptionHandler;
 import com.optimed.repository.AppointmentRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.logging.Logger;
 
 @Component
 @RequiredArgsConstructor
 public class AppointmentScheduler {
-
+    private static final org.slf4j.Logger logger = LoggerFactory.getLogger(AppointmentScheduler.class);
     private final AppointmentRepository appointmentRepository;
 
     @Scheduled(cron = "0 0 * * * ?")
@@ -26,6 +29,6 @@ public class AppointmentScheduler {
             appointmentRepository.save(appointment);
         }
 
-        System.out.println("✅ Auto-canceled " + expiredAppointments.size() + " expired appointments at " + LocalDateTime.now());
+        logger.info("Auto-canceled {} expired appointments at {}", expiredAppointments.size(), LocalDateTime.now());
     }
 }

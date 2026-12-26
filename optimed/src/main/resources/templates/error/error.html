@@ -1,42 +1,26 @@
 <!DOCTYPE html>
-<html lang="en"
-      th:fragment="error-template"
-      xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title th:text="${errorCode == 404 ? 'Resource Not Found' : 'Error'}">Error</title>
-    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
-</head>
-<body class="bg-gray-100">
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-gradient-danger-to-warning text-white">
-                    <h2 class="mb-0">
-                        <i class="fas fa-exclamation-circle me-2"></i>
-                        <span th:text="${errorCode == 404 ? 'Resource Not Found' : 'Error'}">Error</span>
-                    </h2>
-                </div>
-                <div class="card-body">
-                    <div class="alert alert-danger" role="alert">
-                        <strong th:text="${error}">Error message</strong>
-                        <hr>
-                        <p th:if="${errorDetails != null}">
-                            <strong>Details:</strong>
-                            <span th:text="${errorDetails}">Error details</span>
-                        </p>
-                        <p th:if="${errorType != null}">
-                            <strong>Error Type:</strong>
-                            <span th:text="${errorType}">Error type</span>
-                        </p>
-                    </div>
-                    <a class="btn btn-secondary shadow-sm" href="/doctor/settings">
-                        <i class="fas fa-arrow-left me-2"></i>Go Back
-                    </a>
-                </div>
-            </div>
+<html lang="en" th:fragment="error-template" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{auth/fragments/head :: head('Error')}"></head>
+<body>
+<main class="om-auth">
+    <aside class="om-auth-side">
+        <a class="om-brand" th:href="@{/}"><img alt="" src="/landing/img/optimed-mark.svg"/>OptiMed</a>
+        <h2>That did not work</h2>
+        <p>Go back and try again. If it keeps happening, contact the clinic.</p>
+        <img alt="" src="/landing/img/banner_img.png"/>
+    </aside>
+    <section class="om-auth-main">
+        <div class="om-auth-form">
+            <a class="om-brand" th:href="@{/}"><img alt="" src="/landing/img/optimed-mark.svg"/>OptiMed</a>
+            <h1 th:text="${errorCode == 404 ? 'Page not found' : 'Something went wrong'}">Something went wrong</h1>
+            <p class="om-muted mt-2" th:text="${error}">Error message</p>
+            <dl class="om-dl">
+                <dt th:if="${errorDetails != null}">Details</dt><dd th:if="${errorDetails != null}" th:text="${errorDetails}">Details</dd>
+                <dt th:if="${errorType != null}">Type</dt><dd th:if="${errorType != null}" th:text="${errorType}">Type</dd>
+            </dl>
+            <div class="om-form-foot"><a class="btn btn-primary" href="/">Go to the homepage</a></div>
         </div>
-    </div>
-</div>
+    </section>
+</main>
 </body>
 </html>

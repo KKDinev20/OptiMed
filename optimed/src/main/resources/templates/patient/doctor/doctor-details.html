@@ -1,167 +1,82 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Doctor Details</title>
-    <div th:replace="~{dashboard_fragments/head :: head}"></div>
-    <style>
-        .doctor-avatar {
-            width: 150px;
-            height: 150px;
-            object-fit: cover;
-            border-radius: 50%;
-        }
-
-        .info-label {
-            font-weight: 600;
-            color: var(--text-muted);
-        }
-
-        .info-value {
-            margin-left: 0.5rem;
-        }
-    </style>
-</head>
-<body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
-       id="sidenav-main">
-    <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
-</aside>
-
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-    <nav class="navbar navbar-top navbar-expand" th:replace="~{patient/fragments/navbar :: navbar}">
-    </nav>
-
-    <div class="container-fluid py-4">
-        <div class="row">
-            <div class="col-12">
-                <div class="card my-4">
-                    <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
-                        <div class="bg-gradient-dark shadow-dark border-radius-lg pt-4 pb-3">
-                            <h6 class="text-white text-capitalize ps-3">Doctor Profile</h6>
-                        </div>
-                    </div>
-
-                    <div class="card-body px-4 pb-2">
-                        <div class="row d-flex align-items-center">
-                            <!-- Doctor Avatar -->
-                            <div class="col-md-4 text-center mb-4 mb-md-0">
-                                <img
-                                        alt="Doctor Profile Picture"
-                                        class="doctor-avatar border shadow-lg"
-                                        th:src="${doctor.avatarUrl ?: '/assets/img/default-avatar.png'}"
-                                >
-                            </div>
-
-                            <div class="col-md-8">
-                                <div class="mb-3">
-                                    <h2 class="font-weight-bold mb-1" th:text="${doctor.fullName}">Dr. John Doe</h2>
-                                    <span class="badge bg-gradient-primary">Doctor</span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <span class="info-label">Specialization:</span>
-                                    <span class="info-value" th:text="${doctor.specialization}"></span>
-                                </div>
-
-                                <div class="mb-3">
-                                    <span class="info-label">Experience:</span>
-                                    <span class="info-value" th:text="${doctor.experienceYears}"></span> years
-                                </div>
-
-                                <div class="mb-3">
-                                    <span class="info-label">Available Days:</span>
-                                    <span class="info-value">
-                                        <span th:each="day, iterStat : ${doctor.availableDays}">
-                                            <span th:text="${day}"></span>
-                                            <span th:if="${!iterStat.last}">, </span>
-                                        </span>
-                                    </span>
-                                </div>
-
-
-                                <!-- Available Time Slots Table -->
-                                <div class="mb-3">
-                                    <span class="info-label">Available Time Slots:</span>
-                                    <table class="table table-striped">
-                                        <thead>
-                                        <tr>
-                                            <th>Start Time</th>
-                                            <th>End Time</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        <tr th:each="timeSlot : ${doctor.availableTimeSlots}">
-                                            <td th:text="${timeSlot.startTime}"></td>
-                                            <td th:text="${timeSlot.endTime}"></td>
-                                        </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <div class="row mt-3">
-                                    <div class="col-md-6">
-                                        <div class="mb-2">
-                                            <span class="info-label">Email:</span>
-                                            <span class="info-value" th:text="${doctor.email}"></span>
-                                        </div>
-                                        <div class="mb-2">
-                                            <span class="info-label">Contact:</span>
-                                            <span class="info-value" th:text="${doctor.contactInfo}"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="mt-4">
-                                    <h5 class="font-weight-bold mb-2">More information</h5>
-                                    <p th:text="${doctor.bio}"></p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card mt-4">
-                        <div class="card-header bg-gradient-primary text-white">
-                            <h5>Reviews</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="mb-3 p-3 border rounded" th:each="review : ${doctor.reviews}">
-                                <p class="mb-1"><strong th:text="${review.patient.fullName}">Patient Name</strong></p>
-                                <p class="text-muted mb-1" th:text="'Rating: ' + ${review.rating} + ' ⭐'">Rating</p>
-                                <p class="mb-0" th:text="${review.comment}">Review Comment</p>
-                            </div>
-
-                            <form method="post" th:action="@{/reviews}">
-                                <input name="doctorId" th:value="${doctor.id}" type="hidden">
-                                <input name="patientId" th:value="${patient.id}" type="hidden"/>
-
-                                <div class="mb-3">
-                                    <label class="form-label" for="rating">Rating (1-5):</label>
-                                    <select class="form-select" id="rating" name="rating" required>
-                                        <option value="5">5 - Excellent</option>
-                                        <option value="4">4 - Good</option>
-                                        <option value="3">3 - Average</option>
-                                        <option value="2">2 - Poor</option>
-                                        <option value="1">1 - Terrible</option>
-                                    </select>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label" for="comment">Review:</label>
-                                    <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
-                                </div>
-
-                                <button class="btn btn-primary" type="submit">Submit Review</button>
-                            </form>
-                        </div>
-                    </div>
+<head th:replace="~{dashboard_fragments/head :: head('Doctor profile')}"></head>
+<body class="om-app">
+<nav th:replace="~{patient/fragments/sidebar :: sidebar}"></nav>
+<div class="om-main">
+    <header th:replace="~{patient/fragments/navbar :: navbar}"></header>
+    <main class="om-page">
+        <a class="om-back" th:href="@{/patient/doctor}"><span aria-hidden="true" class="icon">arrow_back</span>All doctors</a>
+        <div class="om-head">
+            <div class="om-person">
+                <span th:replace="~{dashboard_fragments/ui :: avatar(${doctor.avatarUrl}, ${doctor.fullName}, 'om-avatar-lg')}"></span>
+                <div>
+                    <h1 th:text="${doctor.fullName}">Dr. Berg</h1>
+                    <p><span th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(doctor.specialization, '_', ' ')))}">Cardiology</span>, <span th:text="${doctor.experienceYears}">10</span> years of experience</p>
                 </div>
             </div>
+            <a class="btn btn-primary" th:href="@{/patient/appointments/new(specialization=${doctor.specialization},doctorId=${doctor.id})}">Book appointment</a>
         </div>
-    </div>
+        <div th:replace="~{dashboard_fragments/ui :: messages}"></div>
 
-    <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
-</main>
-
+        <div class="om-grid om-grid-main">
+            <div>
+                <section class="om-panel">
+                    <div class="om-panel-head"><h2>About</h2></div>
+                    <p class="mb-0" th:text="${doctor.bio}">Biography</p>
+                </section>
+                <section class="om-panel">
+                    <div class="om-panel-head"><h2>Reviews</h2></div>
+                    <ul class="om-list" th:unless="${doctor.reviews == null or doctor.reviews.empty}">
+                        <li th:each="review : ${doctor.reviews}">
+                            <div class="om-fill">
+                                <strong th:text="${review.patient.fullName}">Anna Berg</strong>
+                                <span th:text="${review.comment}">Very thorough.</span>
+                            </div>
+                            <span class="om-stars" th:aria-label="${review.rating + ' out of 5'}" role="img" th:text="${#strings.repeat('★', review.rating)}">★★★★★</span>
+                        </li>
+                    </ul>
+                    <div class="om-empty" th:if="${doctor.reviews == null or doctor.reviews.empty}">No reviews yet.</div>
+                </section>
+            </div>
+            <div>
+                <section class="om-panel">
+                    <div class="om-panel-head"><h2>Availability</h2></div>
+                    <ul th:replace="~{dashboard_fragments/ui :: week(${doctor.availableDays})}"></ul>
+                    <div class="om-slots mt-3">
+                        <span class="om-slot" th:each="slot : ${doctor.availableTimeSlots}" th:text="${#temporals.format(slot.startTime, 'HH:mm') + ' to ' + #temporals.format(slot.endTime, 'HH:mm')}">09:00 to 12:00</span>
+                    </div>
+                </section>
+                <section class="om-panel">
+                    <div class="om-panel-head"><h2>Contact</h2></div>
+                    <dl class="om-dl">
+                        <dt>Email</dt><dd th:text="${doctor.email}">doctor@example.com</dd>
+                        <dt>Contact</dt><dd th:text="${doctor.contactInfo}">555 0100</dd>
+                    </dl>
+                </section>
+                <section class="om-panel">
+                    <div class="om-panel-head"><h2>Write a review</h2></div>
+                    <form method="post" th:action="@{/reviews}">
+                        <input name="doctorId" th:value="${doctor.id}" type="hidden"/>
+                        <input name="patientId" th:value="${patient.id}" type="hidden"/>
+                        <label class="form-label" for="rating">Rating</label>
+                        <select class="form-select mb-3" id="rating" name="rating" required>
+                            <option value="5">5, excellent</option>
+                            <option value="4">4, good</option>
+                            <option value="3">3, average</option>
+                            <option value="2">2, poor</option>
+                            <option value="1">1, terrible</option>
+                        </select>
+                        <label class="form-label" for="comment">Comment</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="3"></textarea>
+                        <div class="om-form-foot"><button class="btn btn-secondary" type="submit">Submit review</button></div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+    <footer th:replace="~{dashboard_fragments/footer :: footer}"></footer>
+</div>
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 </body>
 </html>

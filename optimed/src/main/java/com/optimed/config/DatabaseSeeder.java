@@ -2,8 +2,11 @@ package com.optimed.config;
 
 import com.optimed.entity.User;
 import com.optimed.entity.enums.Role;
+import com.optimed.exception.GlobalExceptionHandler;
 import com.optimed.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -15,6 +18,7 @@ import java.util.Optional;
 public class DatabaseSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private static final Logger logger = LoggerFactory.getLogger(DatabaseSeeder.class);
 
     @Override
     public void run(String... args) {
@@ -35,9 +39,9 @@ public class DatabaseSeeder implements CommandLineRunner {
                     .build();
 
             userRepository.save(admin);
-            System.out.println("Admin user created: " + adminUsername);
+            logger.info("Admin user created: {}", adminUsername);
         } else {
-            System.out.println("Admin user already exists.");
+            logger.error("Admin user already exists.");
         }
     }
 }

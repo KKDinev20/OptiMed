@@ -1,120 +1,85 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<div th:replace="~{dashboard_fragments/head :: head}"></div>
-<title>
-    Appointments
-</title>
-<body class="g-sidenav-show bg-gray-100">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
-       id="sidenav-main">
-    <div th:replace="~{doctor/fragments/sidebar :: sidebar}"></div>
-</aside>
-<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-    <div th:replace="~{doctor/fragments/navbar :: navbar}"></div>
-    <div class="container-fluid py-2">
-        <div class="row">
-            <div class="col-12">
-                <div class="card my-4">
-                    <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
-                        <div class="bg-gradient-dark shadow-dark border-radius-lg pt-4 pb-3">
-                            <h6 class="text-white text-capitalize ps-3">Appointments</h6>
-                        </div>
-                    </div>
-                    <div class="card-body px-0 pb-2">
-                        <form action="/doctor/appointments" method="get">
-                            <input name="patientName" placeholder="Search by patient name" type="text">
-                            <select name="status">
-                                <option value="">All</option>
-                                <option value="PENDING">Pending</option>
-                                <option value="CONFIRMED">Confirmed</option>
-                                <option value="CANCELED">Canceled</option>
-                                <option value="RESCHEDULED">Rescheduled</option>
-                            </select>
-                            <input name="startDate" type="date">
-                            <input name="endDate" type="date">
-                            <button type="submit">Search</button>
-                        </form>
-
-                        <div class="table p-0">
-                            <table class="table align-items-center mb-0">
-                                <thead>
-                                <tr>
-                                    <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                        Patient
-                                    </th>
-                                    <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                        Date
-                                    </th>
-                                    <th class="text-center text-uppercase text-secondary text-xxs font-weight-bolder opacity-7">
-                                        Actions
-                                    </th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="appointment : ${appointments.content}">
-                                    <td>
-                                        <div class="d-flex px-2 py-1">
-                                            <div>
-                                                <img alt="patient"
-                                                     class="avatar avatar-sm me-3 border-radius-lg" src="../assets/img/team-3.jpg">
-                                            </div>
-                                            <div class="d-flex flex-column justify-content-center">
-                                                <h6 class="mb-0 text-sm" th:text="${appointment.patient.fullName}">Jane
-                                                    Smith</h6>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="align-middle text-center">
-                                            <span class="text-secondary text-xs font-weight-bold"
-                                                  th:text="${#temporals.format(appointment.date, 'dd/MM/yyyy HH:mm')}"></span>
-                                    </td>
-                                    <td class="align-middle text-center">
-                                        <div class="dropdown">
-                                            <button aria-expanded="false" class="btn btn-secondary dropdown-toggle"
-                                                    data-bs-toggle="dropdown"
-                                                    type="button">
-                                                <i class="material-symbols-rounded">more_vert</i>
-                                            </button>
-                                            <ul aria-labelledby="actionsDropdown" class="dropdown-menu">
-                                                <li>
-                                                    <form action="/doctor/appointments/{appointmentId}/approve"
-                                                          method="post">
-                                                        <button type="submit">Approve</button>
-                                                    </form>
-                                                    <form action="/doctor/appointments/{appointmentId}/reject"
-                                                          method="post">
-                                                        <button type="submit">Reject</button>
-                                                    </form>
-                                                </li>
-                                                <li>
-                                                    <form action="/doctor/appointments/{appointmentId}/cancel"
-                                                          method="post">
-                                                        <button type="submit">Cancel</button>
-                                                    </form>
-
-                                                    <form action="/doctor/appointments/{appointmentId}/reschedule"
-                                                          method="post">
-                                                        <input name="newDate" required type="date">
-                                                        <input name="newTime" required type="time">
-                                                        <button type="submit">Reschedule</button>
-                                                    </form>
-
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                    </div>
-                </div>
+<head th:replace="~{dashboard_fragments/head :: head('Appointments')}"></head>
+<body class="om-app">
+<nav th:replace="~{doctor/fragments/sidebar :: sidebar}"></nav>
+<div class="om-main">
+    <header th:replace="~{doctor/fragments/navbar :: navbar}"></header>
+    <main class="om-page">
+        <div class="om-head">
+            <div>
+                <h1>Appointments</h1>
             </div>
         </div>
-    </div>
-    <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
-</main>
+        <div th:replace="~{dashboard_fragments/ui :: messages}"></div>
+        <form action="/doctor/appointments" class="om-filters" data-keep-filters method="get">
+            <div class="om-grow">
+                <label class="form-label" for="f-name">Patient</label>
+                <input class="form-control" id="f-name" name="patientName" placeholder="Search by name" type="search"/>
+            </div>
+            <div>
+                <label class="form-label" for="f-status">Status</label>
+                <select class="form-select" id="f-status" name="status">
+                    <option value="">All</option>
+                    <option value="BOOKED">Booked</option>
+                    <option value="CONFIRMED">Confirmed</option>
+                    <option value="CANCELED">Canceled</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="f-from">From</label>
+                <input class="form-control" id="f-from" name="startDate" type="date"/>
+            </div>
+            <div>
+                <label class="form-label" for="f-to">To</label>
+                <input class="form-control" id="f-to" name="endDate" type="date"/>
+            </div>
+            <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+        <div class="om-panel om-panel-flush">
+            <table class="om-table" th:unless="${appointments.content == null or appointments.content.empty}">
+                <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Patient</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="appointment : ${appointments.content}">
+                    <td><div th:replace="~{dashboard_fragments/ui :: when(${appointment.appointmentDate}, ${appointment.appointmentTime})}"></div></td>
+                    <td><div class="om-person">
+                                <span th:replace="~{dashboard_fragments/ui :: avatar(${appointment.patient.avatarUrl}, ${appointment.patient.fullName}, '')}"></span>
+                                <div>
+                                    <strong th:text="${appointment.patient.fullName}">Anna Berg</strong>
+                                    <span class="om-sub" th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(appointment.patient.gender, '_', ' ')))}">Cardiology</span>
+                                </div>
+                            </div></td>
+                    <td><span th:replace="~{dashboard_fragments/ui :: status(${appointment.status})}"></span></td>
+                    <td>
+                        <div class="om-actions">
+                            <form method="post" th:action="@{/doctor/appointments/{id}/approve(id=${appointment.id})}" th:if="${appointment.status.name() == 'BOOKED'}">
+                                <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+                            </form>
+                            <form method="post" th:action="@{/doctor/appointments/{id}/reject(id=${appointment.id})}" th:if="${appointment.status.name() == 'BOOKED'}">
+                                <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+                            </form>
+                            <a class="btn btn-secondary btn-sm" th:href="@{/doctor/appointments/{id}/reschedule(id=${appointment.id})}" th:if="${appointment.status.name() == 'CONFIRMED'}">Reschedule</a>
+                            <form method="post" th:action="@{/doctor/appointments/{id}/cancel(id=${appointment.id})}" th:if="${appointment.status.name() == 'CONFIRMED'}">
+                                <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                            </form>
+                            <a class="btn btn-secondary btn-sm" th:href="@{/doctor/appointments/{id}(id=${appointment.id})}">Details</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="om-empty" th:if="${appointments.content == null or appointments.content.empty}">No appointments found.</div>
+        </div>
+    </main>
+    <footer th:replace="~{dashboard_fragments/footer :: footer}"></footer>
+</div>
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 </body>
 </html>

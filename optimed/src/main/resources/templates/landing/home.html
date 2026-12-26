@@ -1,35 +1,14 @@
-<!doctype html>
-<html xmlns:th="http://www.thymeleaf.org">
-
-<div th:replace="~{landing/fragments/head :: head}"></div>
-
-
-<body>
-<header class="main_menu home_menu">
-    <div class="container">
-        <div class="row align-items-center">
-            <div th:replace="~{landing/fragments/navbar :: navbar}"></div>
-        </div>
-    </div>
-</header>
-
-<!-- banner part start-->
-<div th:replace="~{landing/fragments/banner :: banner}"></div>
-
-<!-- about us part start-->
-<div th:replace="~{landing/fragments/about-us :: aboutus}"></div>
-
-<!-- feature_part start-->
-<div th:replace="~{landing/fragments/feature :: feature}"></div>
-
-<div th:replace="~{landing/fragments/department :: department}"></div>
-
-<!-- footer part start-->
-<div th:replace="~{landing/fragments/footer :: footer}"></div>
-
-<!-- jquery plugins here-->
-<div th:replace="~{landing/fragments/scripts :: scripts}"></div>
-
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{landing/fragments/head :: head}"></head>
+<body class="om-site">
+<header th:replace="~{landing/fragments/navbar :: navbar}"></header>
+<main>
+    <section th:replace="~{landing/fragments/banner :: banner}"></section>
+    <section th:replace="~{landing/fragments/feature :: feature}"></section>
+    <section th:replace="~{landing/fragments/department :: department}"></section>
+    <section th:replace="~{landing/fragments/about-us :: aboutus}"></section>
+</main>
+<footer th:replace="~{landing/fragments/footer :: footer}"></footer>
 </body>
-
 </html>

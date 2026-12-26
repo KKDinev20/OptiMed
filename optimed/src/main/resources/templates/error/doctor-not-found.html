@@ -1,11 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Doctor Not Found</title>
-</head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{auth/fragments/head :: head('Doctor not found')}"></head>
 <body>
-<h1>Error</h1>
-<p th:text="${errorMessage}"></p>
-<a href="/doctor/settings">Go Back</a>
+<main class="om-auth">
+    <aside class="om-auth-side">
+        <a class="om-brand" th:href="@{/}"><img alt="" src="/landing/img/optimed-mark.svg"/>OptiMed</a>
+        <h2>That did not work</h2>
+        <p>Go back and try again. If it keeps happening, contact the clinic.</p>
+        <img alt="" src="/landing/img/banner_img.png"/>
+    </aside>
+    <section class="om-auth-main">
+        <div class="om-auth-form">
+            <a class="om-brand" th:href="@{/}"><img alt="" src="/landing/img/optimed-mark.svg"/>OptiMed</a>
+            <h1>Doctor not found</h1>
+            <p class="om-muted mt-2" th:text="${errorMessage}">We could not find that doctor.</p>
+            <div class="om-form-foot"><a class="btn btn-primary" href="/doctor/settings">Go back</a></div>
+        </div>
+    </section>
+</main>
 </body>
 </html>
