@@ -8,6 +8,7 @@ import com.optimed.dto.NotificationRequest;
 import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Specialization;
+import com.optimed.exception.AccessDeniedException;
 import com.optimed.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

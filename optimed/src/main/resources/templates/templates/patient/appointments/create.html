@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <div th:replace="~{dashboard_fragments/head :: head}"></div>
+    <title>Book appointment · OptiMed</title>
+</head>
+<body class="g-sidenav-show bg-gray-100">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
+       id="sidenav-main">
+    <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
+</aside>
+
+<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
+    <div th:replace="~{patient/fragments/navbar :: navbar}"></div>
+
+    <div class="om-page" style="max-width: 860px">
+        <div class="om-page-head">
+            <div>
+                <h1>Book an appointment</h1>
+                <p>Pick a specialty and doctor, then choose one of their open time slots.</p>
+            </div>
+        </div>
+
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+
+        <form class="card om-card" method="post" th:action="@{/patient/appointments}"
+              th:object="${appointmentRequest}" id="bookingForm">
+
+            <!-- 1. Doctor -->
+            <div class="om-eyebrow">1 · Doctor</div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="om-label" for="specialization">Specialty</label>
+                    <select class="form-select" id="specialization" required th:field="*{specialization}">
+                        <option value="">Select a specialty…</option>
+                        <option th:each="spec : ${specializations}" th:value="${spec}"
+                                th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(spec, '_', ' ')))}">Cardiology</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="om-label" for="doctor">Doctor</label>
+                    <select class="form-select" id="doctor" name="doctorId" required disabled
+                            th:attr="data-selected=${appointmentRequest.doctorId}">
+                        <option value="">Select a specialty first</option>
+                    </select>
+                    <div class="om-hint" id="doctorHint"></div>
+                </div>
+            </div>
+
+            <!-- 2. When -->
+            <div class="om-eyebrow">2 · Date and time</div>
+            <div class="row g-3 mb-2">
+                <div class="col-md-6">
+                    <label class="om-label" for="appointmentDate">Date</label>
+                    <input class="form-control" id="appointmentDate" required th:field="*{appointmentDate}" type="date">
+                    <div class="om-hint" id="dateHint"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="om-label" for="appointmentTime">Time</label>
+                    <input class="form-control" id="appointmentTime" required th:field="*{appointmentTime}" type="time">
+                </div>
+            </div>
+            <div class="mb-4">
+                <div class="om-label">Open slots</div>
+                <div class="om-slots" id="availableTimeSlots">
+                    <th:block th:if="${availableTimeSlots != null and not #lists.isEmpty(availableTimeSlots)}">
+                        <button class="om-slot" type="button" th:each="slot : ${availableTimeSlots}"
+                                th:attr="data-start=${#temporals.format(slot.startTime, 'HH:mm')}"
+                                th:text="${#temporals.format(slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(slot.endTime, 'HH:mm')}">09:00 – 09:30</button>
+                    </th:block>
+                    <span class="om-hint mt-0"
+                          th:if="${availableTimeSlots == null or #lists.isEmpty(availableTimeSlots)}">Choose a doctor to see their slots.</span>
+                </div>
+            </div>
+
+            <!-- 3. Reason -->
+            <div class="om-eyebrow">3 · Reason</div>
+            <label class="om-label" for="reason">What's the visit about?</label>
+            <textarea class="form-control mb-4" id="reason" rows="3" th:field="*{reason}"
+                      placeholder="Symptoms, follow-up, check-up…"></textarea>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a class="btn btn-light" th:href="@{/patient/dashboard}">Cancel</a>
+                <button class="btn btn-primary" type="submit">Book appointment</button>
+            </div>
+        </form>
+    </div>
+
+    <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
+</main>
+<div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
+<script>
+    (function () {
+        const specSelect = document.getElementById('specialization');
+        const doctorSelect = document.getElementById('doctor');
+        const doctorHint = document.getElementById('doctorHint');
+        const dateInput = document.getElementById('appointmentDate');
+        const dateHint = document.getElementById('dateHint');
+        const timeInput = document.getElementById('appointmentTime');
+        const slotBox = document.getElementById('availableTimeSlots');
+        const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+        const pretty = s => s.charAt(0) + s.slice(1).toLowerCase();
+        let doctors = {};
+
+        // No booking in the past.
+        dateInput.min = new Date().toISOString().slice(0, 10);
+
+        function setHint(el, text, isError) {
+            el.textContent = text || '';
+            el.classList.toggle('om-error', !!isError);
+        }
+
+        function loadDoctors(preselectId) {
+            const spec = specSelect.value;
+            doctorSelect.innerHTML = '<option value="">Select a doctor…</option>';
+            doctorSelect.disabled = true;
+            doctors = {};
+            setHint(doctorHint, '');
+            renderSlots(null);
+            if (!spec) {
+                doctorSelect.options[0].textContent = 'Select a specialty first';
+                return Promise.resolve();
+            }
+            setHint(doctorHint, 'Loading doctors…');
+            return fetch(`/patient/doctors/${encodeURIComponent(spec)}`)
+                .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(list => {
+                    if (!list.length) { setHint(doctorHint, 'No doctors for this specialty yet.', true); return; }
+                    list.forEach(d => {
+                        doctors[d.id] = d;
+                        const o = document.createElement('option');
+                        o.value = d.id;
+                        o.textContent = 'Dr. ' + d.fullName;
+                        doctorSelect.appendChild(o);
+                    });
+                    doctorSelect.disabled = false;
+                    setHint(doctorHint, '');
+                    if (preselectId && doctors[preselectId]) {
+                        doctorSelect.value = preselectId;
+                        onDoctorChange();
+                    }
+                })
+                .catch(() => setHint(doctorHint, 'Couldn\'t load doctors. Try again.', true));
+        }
+
+        function onDoctorChange() {
+            const d = doctors[doctorSelect.value];
+            if (!d) { setHint(doctorHint, ''); renderSlots(null); return; }
+            const days = (d.availableDays || []).slice().sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b));
+            setHint(doctorHint, days.length ? 'Works on ' + days.map(pretty).join(', ') : '');
+            renderSlots(d.availableTimeSlots || []);
+            checkDate();
+        }
+
+        function renderSlots(slots) {
+            slotBox.innerHTML = '';
+            if (slots === null) {
+                slotBox.innerHTML = '<span class="om-hint mt-0">Choose a doctor to see their slots.</span>';
+                return;
+            }
+            if (!slots.length) {
+                slotBox.innerHTML = '<span class="om-hint mt-0">This doctor has no open slots.</span>';
+                return;
+            }
+            slots.forEach(s => {
+                const start = String(s.startTime).slice(0, 5);
+                const end = String(s.endTime).slice(0, 5);
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'om-slot';
+                b.dataset.start = start;
+                b.textContent = `${start} – ${end}`;
+                slotBox.appendChild(b);
+            });
+            syncSelectedSlot();
+        }
+
+        function syncSelectedSlot() {
+            slotBox.querySelectorAll('.om-slot').forEach(b =>
+                b.setAttribute('aria-pressed', String(b.dataset.start === timeInput.value)));
+        }
+
+        function checkDate() {
+            const d = doctors[doctorSelect.value];
+            if (!d || !dateInput.value) { setHint(dateHint, ''); return; }
+            const day = WEEK[new Date(dateInput.value + 'T00:00').getDay()];
+            const ok = (d.availableDays || []).includes(day);
+            setHint(dateHint, ok ? '' : `Dr. ${d.fullName} doesn't work on ${pretty(day)}s.`, !ok);
+        }
+
+        slotBox.addEventListener('click', e => {
+            const b = e.target.closest('button.om-slot');
+            if (!b) return;
+            timeInput.value = b.dataset.start;
+            syncSelectedSlot();
+        });
+        timeInput.addEventListener('input', syncSelectedSlot);
+        specSelect.addEventListener('change', () => loadDoctors());
+        doctorSelect.addEventListener('change', onDoctorChange);
+        dateInput.addEventListener('change', checkDate);
+
+        // Pre-fill from ?specialization=X&doctorId=Y (the "Book" buttons on doctor pages),
+        // or restore the previous choice after a failed submit.
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('specialization')) specSelect.value = params.get('specialization');
+        const preselect = params.get('doctorId') || doctorSelect.dataset.selected;
+        if (specSelect.value) loadDoctors(preselect);
+        syncSelectedSlot();
+    })();
+</script>
+</body>
+</html>

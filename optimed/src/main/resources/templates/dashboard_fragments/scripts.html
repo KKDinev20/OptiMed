@@ -30,7 +30,10 @@
             });
         }
 
-        window.onload = loadDashboardStats;
+        // Only the admin dashboard has the chart; other pages used to call /admin/stats and get a 403.
+        if (document.getElementById('appointmentChart')) {
+            window.addEventListener('load', loadDashboardStats);
+        }
     </script>
     <script>
         var win = navigator.platform.indexOf('Win') > -1;
@@ -41,8 +44,22 @@
             Scrollbar.init(document.querySelector('#sidenav-scrollbar'), options);
         }
     </script>
-    <!-- Github buttons -->
-    <script async defer src="https://buttons.github.io/buttons.js"></script>
     <!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
     <script src="/dashboard/js/material-dashboard.min.js?v=3.2.0"></script>
+    <script>
+        // Highlight the sidebar item whose link is the longest prefix of the current URL
+        // (/patient/appointments/new -> "Add Appointment", /patient/appointments/123 -> "Appointments").
+        (function () {
+            var links = Array.prototype.slice.call(document.querySelectorAll('#sidenav-collapse-main .nav-link[href]'));
+            var path = window.location.pathname.replace(/\/+$/, '');
+            var best = null, bestLen = -1;
+            links.forEach(function (a) {
+                var href = new URL(a.getAttribute('href'), window.location.origin).pathname.replace(/\/+$/, '');
+                if ((path === href || path.indexOf(href + '/') === 0) && href.length > bestLen) {
+                    best = a; bestLen = href.length;
+                }
+            });
+            if (best) { best.classList.add('active'); best.setAttribute('aria-current', 'page'); }
+        })();
+    </script>
 </div>

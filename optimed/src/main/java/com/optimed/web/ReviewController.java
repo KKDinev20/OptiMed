@@ -14,7 +14,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/reviews")
-@PreAuthorize("hasRole('ROLE_PATIENT')")
+@PreAuthorize("hasRole('PATIENT')")
 @RequiredArgsConstructor
 public class ReviewController {
     private final ReviewService reviewService;

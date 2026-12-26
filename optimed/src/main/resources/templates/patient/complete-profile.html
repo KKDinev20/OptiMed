@@ -1,124 +1,97 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <title>Complete Patient Profile</title>
-    <div th:replace="~{dashboard_fragments/head :: head}"></div>
-</head>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<div th:replace="~{dashboard_fragments/head :: head}"></div>
+<title>Complete your profile · OptiMed</title>
 <body class="bg-gray-200">
-<main class="main-content mt-0">
-    <div class="page-header align-items-start min-vh-100"
-         style="background-image: url('https://images.unsplash.com/photo-1576091160550-2173dba999ef?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80');">
-        <span class="mask bg-gradient-dark opacity-6"></span>
-        <div class="container my-auto">
-            <div class="row">
-                <div class="col-lg-8 col-md-10 col-12 mx-auto">
-                    <div class="card z-index-0 fadeIn3 fadeInBottom">
-                        <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
-                            <div class="bg-gradient-primary shadow-primary border-radius-lg py-3 pe-1">
-                                <h4 class="text-white font-weight-bolder text-center mt-2 mb-0">Complete Your
-                                    Profile</h4>
-                                <p class="text-white text-center text-sm mb-0">Please provide your personal
-                                    information</p>
-                            </div>
-                        </div>
-                        <div class="card-body p-4">
-                            <form enctype="multipart/form-data" method="post" th:action="@{/complete-profile/patient}"
-                                  th:object="${patientRequest}">
-                                <div class="text-center mb-4">
-                                    <div id="preview"
-                                         style="width: 100px; height: 100px; border-radius: 50%; background-color: #f5f5f5; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 5px 15px rgba(233, 30, 99, 0.2);">
-                                        <i class="fas fa-user text-primary opacity-6" style="font-size: 30px;"></i>
-                                    </div>
-                                    <label class="btn btn-outline-primary btn-sm mt-3" for="avatarFile"
-                                           style="font-size: 0.8rem;">
-                                        <i class="fas fa-upload me-2"></i>Upload Photo
-                                    </label>
-                                    <input accept="image/*" class="d-none" id="avatarFile" name="avatarFile" onchange="previewImage(this)"
-                                           type="file"/>
-                                    <small class="d-block mt-1 text-secondary">JPG, PNG or JPEG only</small>
-                                </div>
+<main class="om-auth">
 
-                                <div class="row">
-                                    <div class="col-12 mb-3">
-                                        <div class="input-group input-group-outline">
-                                            <label class="form-label">Full Name</label>
-                                            <input class="form-control" required th:field="*{fullName}" type="text"/>
-                                        </div>
-                                    </div>
-                                </div>
+    <!-- Left: context panel -->
+    <aside class="om-auth-side">
+        <div class="om-brand"><span class="om-brand-mark">+</span>OptiMed</div>
+        <div>
+            <h1>Let's set up your patient profile</h1>
+            <p>Doctors see these details when you book, so they can prepare for your visit.</p>
+            <ul class="om-steps">
+                <li><span>1</span>Add your personal details</li>
+                <li><span>2</span>Note any relevant medical history</li>
+                <li><span>3</span>Book your first appointment</li>
+            </ul>
+        </div>
+        <small style="color:rgba(255,255,255,.6)">You can change all of this later in Settings.</small>
+    </aside>
 
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="input-group input-group-static mb-4">
-                                            <label class="ms-0">Gender</label>
-                                            <select class="form-control" th:field="*{gender}">
-                                                <option value="">Select gender</option>
-                                                <option value="MALE">Male</option>
-                                                <option value="FEMALE">Female</option>
-                                                <option value="OTHER">Other</option>
-                                            </select>
-                                        </div>
-                                    </div>
+    <!-- Right: form -->
+    <section class="om-auth-main">
+        <form class="om-auth-form" enctype="multipart/form-data" method="post"
+              th:action="@{/complete-profile/patient}" th:object="${patientRequest}">
 
-                                    <div class="col-md-6 mb-3">
-                                        <div class="input-group input-group-static mb-4">
-                                            <label class="ms-0">Date of Birth</label>
-                                            <input class="form-control" th:field="*{dateOfBirth}" type="date"/>
-                                        </div>
-                                    </div>
-                                </div>
+            <h2>Complete your profile</h2>
+            <p class="text-secondary mb-0">Fields marked * are required.</p>
 
-                                <div class="row">
-                                    <div class="col-12 mb-3">
-                                        <div class="input-group input-group-outline">
-                                            <label class="form-label">Address</label>
-                                            <input class="form-control" th:field="*{address}" type="text"/>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="input-group input-group-outline">
-                                            <label class="form-label">Phone Number</label>
-                                            <input class="form-control" th:field="*{phoneNumber}" type="text"/>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-md-6 mb-3">
-                                        <div class="input-group input-group-outline">
-                                            <label class="form-label">Email</label>
-                                            <input class="form-control" name="email" type="email"/>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-12 mb-3">
-                                        <div class="input-group input-group-outline">
-                                            <label class="form-label">Medical History</label>
-                                            <textarea class="form-control" rows="4"
-                                                      th:field="*{medicalHistory}"></textarea>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="text-center mt-4">
-                                    <button class="btn bg-gradient-primary btn-lg w-100 my-4 mb-2" type="submit">
-                                        Complete Profile
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
+            <div class="om-avatar-row">
+                <div id="preview" class="om-avatar">
+                    <i class="material-symbols-rounded" style="font-size:32px">person</i>
+                </div>
+                <div>
+                    <label class="btn btn-outline-primary btn-sm mb-1" for="avatarFile">Upload photo</label>
+                    <input accept="image/png,image/jpeg" class="d-none" id="avatarFile" name="avatarFile"
+                           onchange="previewImage(this)" type="file"/>
+                    <small class="d-block text-secondary">JPG or PNG</small>
                 </div>
             </div>
-        </div>
-    </div>
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="om-label" for="fullName">Full name *</label>
+                    <input class="form-control" id="fullName" required th:field="*{fullName}" type="text"
+                           autocomplete="name"/>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="om-label" for="gender">Gender</label>
+                    <select class="form-select" id="gender" th:field="*{gender}">
+                        <option value="">Select…</option>
+                        <option value="MALE">Male</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="om-label" for="dateOfBirth">Date of birth</label>
+                    <input class="form-control" id="dateOfBirth" th:field="*{dateOfBirth}" type="date"/>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="om-label" for="phoneNumber">Phone</label>
+                    <input class="form-control" id="phoneNumber" th:field="*{phoneNumber}" type="tel"
+                           autocomplete="tel"/>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="om-label" for="email">Email</label>
+                    <input class="form-control" id="email" name="email" type="email" autocomplete="email"/>
+                </div>
+
+                <div class="col-12">
+                    <label class="om-label" for="address">Address</label>
+                    <input class="form-control" id="address" th:field="*{address}" type="text"
+                           autocomplete="street-address"/>
+                </div>
+
+                <div class="col-12">
+                    <label class="om-label" for="medicalHistory">Medical history</label>
+                    <textarea class="form-control" id="medicalHistory" rows="4" th:field="*{medicalHistory}"
+                              placeholder="Allergies, chronic conditions, current medication…"></textarea>
+                </div>
+            </div>
+
+            <button class="btn btn-primary w-100 mt-4 py-2" type="submit">Save and continue</button>
+        </form>
+    </section>
 </main>
 
 <div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
 <div th:replace="~{patient/fragments/scripts :: scripts}"></div>
-
 </body>
 </html>

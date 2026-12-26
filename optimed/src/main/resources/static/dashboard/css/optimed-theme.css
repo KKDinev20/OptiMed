@@ -1,0 +1,457 @@
+/*
+ * OptiMed theme: loaded AFTER the Material Dashboard CSS.
+ * Replaces the pink gradients, heavy shadows and floating dark slabs with a calm,
+ * clinical look: off-white background, white surfaces with hairline borders,
+ * one deep-teal accent.
+ */
+
+:root {
+    --om-bg: #f5f6f8;
+    --om-surface: #ffffff;
+    --om-border: #e5e7eb;
+    --om-border-strong: #d1d5db;
+    --om-text: #111827;
+    --om-muted: #6b7280;
+    --om-primary: #0f766e;
+    --om-primary-hover: #115e59;
+    --om-primary-soft: #e7f3f1;
+    --om-danger: #b42318;
+    --om-danger-soft: #fdecea;
+    --om-warning: #b54708;
+    --om-warning-soft: #fef3e2;
+    --om-radius: 12px;
+    --om-radius-sm: 8px;
+    --om-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- Base ---------- */
+body,
+body.bg-gray-100,
+body.bg-gray-200 {
+    background: var(--om-bg) !important;
+    color: var(--om-text);
+    font-family: var(--om-font);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    color: var(--om-text);
+    font-family: var(--om-font);
+    letter-spacing: -0.01em;
+}
+
+.text-secondary, .text-muted { color: var(--om-muted) !important; }
+.text-primary { color: var(--om-primary) !important; }
+a { color: var(--om-primary); }
+a:hover { color: var(--om-primary-hover); }
+
+/* ---------- Cards ---------- */
+.card {
+    background: var(--om-surface);
+    border: 1px solid var(--om-border) !important;
+    border-radius: var(--om-radius) !important;
+    box-shadow: none !important;
+}
+.card .card-header,
+.card .card-footer {
+    background: transparent;
+    border-color: var(--om-border);
+}
+hr.horizontal.dark {
+    background-image: none !important;
+    background-color: var(--om-border) !important;
+    opacity: 1;
+    height: 1px;
+}
+
+/* The template's floating gradient header slabs ("Available Doctors" etc.)
+   become a plain page title inside the card. */
+.card-header .bg-gradient-dark,
+.card-header .bg-gradient-primary {
+    background: transparent !important;
+    box-shadow: none !important;
+    margin-top: 0 !important;
+    padding-left: 0.25rem !important;
+}
+.card-header .bg-gradient-dark *,
+.card-header .bg-gradient-primary * { color: var(--om-text) !important; }
+.card-header.mt-n4 { margin-top: 0 !important; }
+
+/* ---------- Gradients -> flat colours ---------- */
+.bg-gradient-primary,
+.bg-gradient-info,
+.bg-gradient-success,
+.bg-gradient-dark {
+    background-image: none !important;
+    box-shadow: none !important;
+}
+.bg-gradient-primary { background-color: var(--om-primary) !important; }
+.bg-gradient-dark    { background-color: var(--om-text) !important; }
+.bg-gradient-info,
+.bg-gradient-success { background-color: var(--om-primary-soft) !important; }
+
+/* Icon tiles: soft tint with teal glyph instead of bright gradient squares. */
+.icon-shape {
+    background: var(--om-primary-soft) !important;
+    box-shadow: none !important;
+    border-radius: 10px !important;
+}
+.icon-shape i,
+.icon-shape .material-symbols-rounded {
+    color: var(--om-primary) !important;
+    opacity: 1 !important;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+    font-family: var(--om-font);
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-weight: 600;
+    border-radius: var(--om-radius-sm) !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+.btn-primary,
+.btn.bg-gradient-primary {
+    background: var(--om-primary) !important;
+    border: 1px solid var(--om-primary) !important;
+    color: #fff !important;
+}
+.btn-primary:hover,
+.btn.bg-gradient-primary:hover {
+    background: var(--om-primary-hover) !important;
+    border-color: var(--om-primary-hover) !important;
+}
+.btn-outline-primary {
+    color: var(--om-primary) !important;
+    border: 1px solid var(--om-border-strong) !important;
+    background: var(--om-surface) !important;
+}
+.btn-outline-primary:hover {
+    border-color: var(--om-primary) !important;
+    background: var(--om-primary-soft) !important;
+}
+.btn-light {
+    background: var(--om-surface) !important;
+    border: 1px solid var(--om-border-strong) !important;
+    color: var(--om-text) !important;
+}
+.btn-danger, .btn.bg-gradient-danger {
+    background: var(--om-surface) !important;
+    border: 1px solid #f3c1bb !important;
+    color: var(--om-danger) !important;
+}
+.btn-danger:hover, .btn.bg-gradient-danger:hover { background: var(--om-danger-soft) !important; }
+
+/* ---------- Sidebar ---------- */
+.sidenav {
+    background: var(--om-surface) !important;
+    border: 1px solid var(--om-border);
+    box-shadow: none !important;
+}
+.sidenav .nav-link {
+    color: var(--om-muted) !important;
+    border-radius: var(--om-radius-sm);
+    font-weight: 500;
+}
+.sidenav .nav-link:hover { background: var(--om-bg); color: var(--om-text) !important; }
+.sidenav .nav-link.active,
+.sidenav .nav-link.active.bg-gradient-dark {
+    background: var(--om-primary-soft) !important;
+    color: var(--om-primary) !important;
+    box-shadow: none !important;
+}
+.sidenav .nav-link.active *,
+.sidenav .nav-link.active .nav-link-text { color: var(--om-primary) !important; }
+
+/* ---------- Top navbar / breadcrumb ---------- */
+.navbar-main { box-shadow: none !important; background: transparent !important; }
+.breadcrumb-item, .breadcrumb-item a { color: var(--om-muted) !important; }
+.breadcrumb-item.active, .navbar-main h6 { color: var(--om-text) !important; }
+
+/* ---------- Forms ---------- */
+.form-control,
+.form-select,
+.input-group.input-group-outline .form-control,
+.input-group.input-group-static .form-control {
+    background: var(--om-surface) !important;
+    border: 1px solid var(--om-border-strong) !important;
+    border-radius: var(--om-radius-sm) !important;
+    padding: 0.6rem 0.8rem !important;
+    color: var(--om-text);
+    background-image: none !important;
+    box-shadow: none !important;
+}
+.form-control:focus,
+.form-select:focus,
+.input-group .form-control:focus {
+    border-color: var(--om-primary) !important;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15) !important;
+}
+.om-label,
+.input-group-static label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--om-text);
+    margin-bottom: 0.35rem;
+}
+
+/* ---------- Badges & list items ---------- */
+.list-group-item { border-color: var(--om-border); }
+.badge {
+    font-weight: 600;
+    text-transform: none;
+    border-radius: 999px;
+    padding: 0.3em 0.7em;
+}
+
+/* ================= OptiMed components (used by the rebuilt templates) ================= */
+.om-page { padding: 1.5rem; max-width: 1280px; }
+.om-page-head {
+    display: flex; flex-wrap: wrap; gap: 1rem;
+    align-items: flex-end; justify-content: space-between;
+    margin-bottom: 1.5rem;
+}
+.om-page-head h1 { font-size: 1.5rem; font-weight: 700; margin: 0; }
+.om-page-head p { color: var(--om-muted); margin: 0.25rem 0 0; }
+
+.om-card { padding: 1.25rem; height: 100%; }
+.om-card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+}
+.om-card-title h2 { font-size: 1rem; font-weight: 600; margin: 0; }
+.om-card-title a { font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
+
+.om-eyebrow {
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--om-muted); margin-bottom: 0.5rem;
+}
+
+/* Next appointment hero */
+.om-next { background: var(--om-primary) !important; border-color: var(--om-primary) !important; color: #fff; }
+.om-next .om-eyebrow { color: rgba(255,255,255,0.75); }
+.om-next-date { font-size: 1.75rem; font-weight: 700; color: #fff; line-height: 1.15; }
+.om-next-time { font-size: 1rem; color: rgba(255,255,255,0.85); margin-top: 0.25rem; }
+.om-next-doc { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.2); }
+.om-next-doc strong { display: block; color: #fff; }
+.om-next-doc span { color: rgba(255,255,255,0.75); font-size: 0.875rem; }
+.om-next .btn-light { margin-top: 1rem; }
+
+/* Stat tiles */
+.card.om-stat {
+    display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+    gap: 0.9rem; padding: 1.1rem 1.25rem; height: 100%; color: var(--om-text);
+    transition: border-color 0.15s;
+}
+a.card.om-stat:hover { border-color: var(--om-primary) !important; }
+.om-stat-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex: none;
+    display: grid; place-items: center;
+    background: var(--om-primary-soft); color: var(--om-primary);
+}
+.om-stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.om-stat-label { font-size: 0.8125rem; color: var(--om-muted); margin-top: 0.2rem; }
+
+/* Row lists */
+.om-list { list-style: none; margin: 0; padding: 0; }
+.om-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.75rem 0; border-top: 1px solid var(--om-border);
+}
+.om-list li:first-child { border-top: 0; padding-top: 0; }
+.om-list .om-primary { font-weight: 600; font-size: 0.9rem; }
+.om-list .om-secondary { font-size: 0.8125rem; color: var(--om-muted); }
+.om-list .om-meta { font-size: 0.8125rem; color: var(--om-muted); white-space: nowrap; }
+
+.om-empty {
+    text-align: center; color: var(--om-muted); font-size: 0.875rem;
+    padding: 1.5rem 0.5rem; border: 1px dashed var(--om-border-strong);
+    border-radius: var(--om-radius-sm);
+}
+
+.om-status { font-size: 0.75rem; }
+.om-status-BOOKED, .om-status-SCHEDULED, .om-status-CONFIRMED, .om-status-APPROVED {
+    background: var(--om-primary-soft); color: var(--om-primary);
+}
+.om-status-PENDING { background: var(--om-warning-soft); color: var(--om-warning); }
+.om-status-CANCELED, .om-status-CANCELLED { background: var(--om-danger-soft); color: var(--om-danger); }
+.om-status-COMPLETED { background: #eef2f6; color: #364152; }
+
+/* Profile / onboarding split layout */
+.om-auth { min-height: 100vh; display: grid; grid-template-columns: 5fr 7fr; }
+.om-auth-side {
+    background: var(--om-primary); color: #fff;
+    padding: 3rem; display: flex; flex-direction: column; justify-content: space-between;
+}
+.om-auth-side h1 { color: #fff; font-size: 2rem; font-weight: 700; line-height: 1.2; }
+.om-auth-side p { color: rgba(255,255,255,0.8); max-width: 26rem; }
+.om-brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; color: #fff; }
+.om-brand-mark {
+    width: 32px; height: 32px; border-radius: 8px; background: #fff; color: var(--om-primary);
+    display: grid; place-items: center; font-weight: 800;
+}
+.om-steps { list-style: none; padding: 0; margin: 2rem 0 0; }
+.om-steps li { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 1rem; color: rgba(255,255,255,0.85); }
+.om-steps li span {
+    width: 24px; height: 24px; border-radius: 50%; flex: none;
+    border: 1px solid rgba(255,255,255,0.5); display: grid; place-items: center; font-size: 0.75rem;
+}
+.om-auth-main { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; }
+.om-auth-form { width: 100%; max-width: 560px; }
+.om-auth-form h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; }
+.om-avatar-row { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; }
+#preview.om-avatar {
+    width: 72px; height: 72px; border-radius: 50%; overflow: hidden; flex: none;
+    background: var(--om-primary-soft); color: var(--om-primary);
+    display: flex; align-items: center; justify-content: center;
+}
+#preview.om-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (max-width: 900px) {
+    .om-auth { grid-template-columns: 1fr; }
+    .om-auth-side { padding: 2rem 1.5rem; }
+    .om-steps { display: none; }
+}
+
+/* ================= Round 2: remaining template patterns ================= */
+
+/* Card headers that ARE the gradient (class on the header itself, not a child) */
+.card-header.bg-gradient-dark,
+.card-header.bg-gradient-primary,
+.card-header.bg-gradient-info,
+.card-header.bg-gradient-success {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid var(--om-border) !important;
+    border-radius: var(--om-radius) var(--om-radius) 0 0 !important;
+    padding: 1.1rem 1.25rem !important;
+}
+.card-header.bg-gradient-dark *,
+.card-header.bg-gradient-primary *,
+.card-header.bg-gradient-info *,
+.card-header.bg-gradient-success * { color: var(--om-text) !important; }
+.card-header h5, .card-header h6 { font-size: 1rem; font-weight: 600; margin: 0; text-transform: none !important; }
+.shadow-dark, .shadow-primary, .shadow-lg, .shadow-sm { box-shadow: none !important; }
+
+/* Status badges from the template */
+.badge.bg-gradient-success { background: var(--om-primary-soft) !important; color: var(--om-primary) !important; }
+.badge.bg-gradient-warning { background: var(--om-warning-soft) !important; color: var(--om-warning) !important; }
+.badge.bg-gradient-danger  { background: var(--om-danger-soft)  !important; color: var(--om-danger)  !important; }
+.badge.bg-gradient-secondary, .badge.bg-gradient-dark { background: #eef2f6 !important; color: #364152 !important; }
+.badge.bg-gradient-primary { background: var(--om-primary-soft) !important; color: var(--om-primary) !important; }
+.badge[class*="bg-gradient"] { background-image: none !important; }
+
+/* Pagination */
+.pagination { gap: 0.25rem; }
+.pagination .page-link {
+    border: 1px solid var(--om-border) !important;
+    border-radius: var(--om-radius-sm) !important;
+    color: var(--om-text) !important;
+    min-width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--om-surface) !important;
+    box-shadow: none !important;
+}
+.pagination .page-item.active .page-link {
+    background: var(--om-primary) !important;
+    border-color: var(--om-primary) !important;
+    color: #fff !important;
+}
+.pagination .page-item.disabled .page-link { color: var(--om-border-strong) !important; }
+
+/* Tables */
+.table thead th {
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.03em;
+    color: var(--om-muted) !important;
+    opacity: 1 !important;
+    border-bottom: 1px solid var(--om-border) !important;
+    padding: 0.75rem 1.25rem !important;
+}
+.table td { padding: 0.85rem 1.25rem !important; border-color: var(--om-border) !important; vertical-align: middle; }
+.table-striped > tbody > tr:nth-of-type(odd) > * { --bs-table-accent-bg: transparent; box-shadow: none; }
+.table > :not(caption) > * > * { box-shadow: none; }
+
+/* Alerts: soft instead of saturated */
+.alert { border: 1px solid transparent; border-radius: var(--om-radius-sm); background-image: none !important; }
+.alert-danger  { background: var(--om-danger-soft) !important;  color: var(--om-danger) !important;  border-color: #f3c1bb; }
+.alert-success { background: var(--om-primary-soft) !important; color: var(--om-primary) !important; border-color: #bfe0db; }
+.alert * { color: inherit !important; }
+
+/* Footer */
+.footer, footer { color: var(--om-muted); font-size: 0.8125rem; }
+
+/* Dropdowns */
+.dropdown-menu { border: 1px solid var(--om-border); box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08) !important; border-radius: var(--om-radius-sm); }
+
+/* ================= Components for rebuilt patient pages ================= */
+.om-filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.om-filters > div { flex: 1 1 160px; }
+.om-filters > div.om-grow { flex: 2 1 240px; }
+.om-filters > .om-filter-actions { flex: 0 0 auto; display: flex; gap: 0.5rem; }
+
+.om-avatar-sm, .om-avatar-md, .om-avatar-lg {
+    border-radius: 50%; object-fit: cover; background: var(--om-primary-soft); flex: none;
+}
+.om-avatar-sm { width: 36px; height: 36px; }
+.om-avatar-md { width: 56px; height: 56px; }
+.om-avatar-lg { width: 96px; height: 96px; }
+
+.om-person { display: flex; align-items: center; gap: 0.75rem; }
+.om-person .om-name { font-weight: 600; font-size: 0.9rem; line-height: 1.3; }
+.om-person .om-sub { font-size: 0.8125rem; color: var(--om-muted); }
+
+/* Week strip: M T W T F S S with available days highlighted */
+.om-week { display: flex; gap: 4px; }
+.om-week span {
+    width: 26px; height: 26px; border-radius: 6px;
+    display: grid; place-items: center;
+    font-size: 0.7rem; font-weight: 600;
+    background: var(--om-bg); color: #b0b6c0;
+}
+.om-week span.on { background: var(--om-primary-soft); color: var(--om-primary); }
+
+/* Time slot chips */
+.om-slots { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.om-slot {
+    border: 1px solid var(--om-border-strong); background: var(--om-surface);
+    color: var(--om-text); border-radius: var(--om-radius-sm);
+    padding: 0.45rem 0.8rem; font-size: 0.875rem; font-weight: 500;
+    font-variant-numeric: tabular-nums; cursor: pointer;
+}
+button.om-slot:hover { border-color: var(--om-primary); }
+.om-slot.selected, .om-slot[aria-pressed="true"] {
+    background: var(--om-primary); border-color: var(--om-primary); color: #fff;
+}
+span.om-slot { cursor: default; }
+
+.om-hint { font-size: 0.8125rem; color: var(--om-muted); margin-top: 0.35rem; }
+.om-hint.om-error { color: var(--om-danger); }
+
+/* Doctor cards */
+.om-doc-card { padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; height: 100%; }
+.om-doc-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+    font-size: 0.8125rem; color: var(--om-muted); }
+.om-doc-actions { display: flex; gap: 0.5rem; margin-top: auto; }
+.om-doc-actions .btn { flex: 1; margin: 0; }
+
+/* Definition rows on profile */
+.om-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1.25rem; margin: 0; font-size: 0.9rem; }
+.om-dl dt { color: var(--om-muted); font-weight: 500; }
+.om-dl dd { margin: 0; }
+
+/* Reviews */
+.om-stars { color: #d97706; letter-spacing: 1px; font-size: 0.9rem; }
+.om-stars .off { color: var(--om-border-strong); }
+.om-review { padding: 1rem 0; border-top: 1px solid var(--om-border); }
+.om-review:first-child { border-top: 0; padding-top: 0; }
+
+.om-table-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.om-table-actions form { margin: 0; }
+.om-table-actions .btn { margin: 0; padding: 0.3rem 0.7rem; font-size: 0.8125rem; }
+.card.om-filters { flex-direction: row; align-items: flex-end; }

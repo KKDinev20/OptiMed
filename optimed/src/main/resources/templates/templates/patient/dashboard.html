@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<div th:replace="~{dashboard_fragments/head :: head}"></div>
+<title>Dashboard · OptiMed</title>
+<body class="g-sidenav-show bg-gray-100">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
+       id="sidenav-main">
+    <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
+</aside>
+
+<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
+    <div th:replace="~{patient/fragments/navbar :: navbar}"></div>
+
+    <div class="om-page">
+
+        <!-- Header -->
+        <div class="om-page-head">
+            <div>
+                <h1>Welcome back, <span th:text="${patient.fullName}">Anna</span></h1>
+                <p>Your appointments, prescriptions and records in one place.</p>
+            </div>
+            <a class="btn btn-primary" th:href="@{/patient/appointments/new}">
+                <i class="material-symbols-rounded align-middle me-1" style="font-size:18px">add</i>Book appointment
+            </a>
+        </div>
+
+        <!-- Row 1: next appointment + stats -->
+        <div class="row g-3 mb-3">
+            <div class="col-lg-5">
+                <div class="card om-card om-next">
+                    <div class="om-eyebrow">Next appointment</div>
+
+                    <th:block th:if="${nextAppointment.id != null}">
+                        <div class="om-next-date"
+                             th:text="${#temporals.format(nextAppointment.appointmentDate, 'EEEE, d MMMM')}">Monday, 14 December</div>
+                        <div class="om-next-time"
+                             th:if="${nextAppointment.appointmentTime != null}"
+                             th:text="${#temporals.format(nextAppointment.appointmentTime, 'HH:mm')}">09:30</div>
+                        <div class="om-next-doc" th:if="${nextAppointment.doctor != null}">
+                            <strong th:text="${'Dr. ' + nextAppointment.doctor.fullName}">Dr. Radiology Doc2</strong>
+                            <span th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(nextAppointment.doctor.specialization, '_', ' ')))}">Radiology</span>
+                        </div>
+                        <a class="btn btn-light btn-sm"
+                           th:href="@{/patient/appointments/{id}(id=${nextAppointment.id})}">View details</a>
+                    </th:block>
+
+                    <th:block th:unless="${nextAppointment.id != null}">
+                        <div class="om-next-date">Nothing booked</div>
+                        <div class="om-next-time">You have no upcoming appointments.</div>
+                        <a class="btn btn-light btn-sm" th:href="@{/patient/appointments/new}">Book one now</a>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="row g-3 h-100">
+                    <div class="col-sm-6">
+                        <a class="card om-stat text-decoration-none" th:href="@{/patient/appointments}">
+                            <div class="om-stat-icon"><i class="material-symbols-rounded">event</i></div>
+                            <div>
+                                <div class="om-stat-value" th:text="${#lists.size(recentAppointments)}">4</div>
+                                <div class="om-stat-label">Recent appointments</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6">
+                        <a class="card om-stat text-decoration-none" th:href="@{/patient/medical-history}">
+                            <div class="om-stat-icon"><i class="material-symbols-rounded">medication</i></div>
+                            <div>
+                                <div class="om-stat-value" th:text="${#lists.size(prescriptions)}">2</div>
+                                <div class="om-stat-label">Prescriptions</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6">
+                        <a class="card om-stat text-decoration-none" th:href="@{/patient/medical-history}">
+                            <div class="om-stat-icon"><i class="material-symbols-rounded">folder_open</i></div>
+                            <div>
+                                <div class="om-stat-value" th:text="${#lists.size(medicalRecords)}">5</div>
+                                <div class="om-stat-label">Medical records</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="card om-stat">
+                            <div class="om-stat-icon"><i class="material-symbols-rounded">notifications</i></div>
+                            <div>
+                                <div class="om-stat-value" th:text="${notifications.size()}">3</div>
+                                <div class="om-stat-label">Notifications</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: recent appointments + notifications -->
+        <div class="row g-3 mb-3">
+            <div class="col-lg-7">
+                <div class="card om-card">
+                    <div class="om-card-title">
+                        <h2>Recent appointments</h2>
+                        <a th:href="@{/patient/appointments}">View all</a>
+                    </div>
+                    <ul class="om-list" th:unless="${#lists.isEmpty(recentAppointments)}">
+                        <li th:each="appointment : ${recentAppointments}">
+                            <div>
+                                <div class="om-primary"
+                                     th:text="${appointment.doctor != null ? 'Dr. ' + appointment.doctor.fullName : 'Unassigned'}">Dr. Cardiology Doc1</div>
+                                <div class="om-secondary"
+                                     th:if="${appointment.doctor != null}"
+                                     th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(appointment.doctor.specialization, '_', ' ')))}">Cardiology</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="om-meta"
+                                      th:text="${#temporals.format(appointment.appointmentDate, 'd MMM yyyy')}">2 Dec 2026</span>
+                                <span class="badge om-status"
+                                      th:if="${appointment.status != null}"
+                                      th:classappend="${'om-status-' + appointment.status}"
+                                      th:text="${#strings.capitalize(#strings.toLowerCase(appointment.status))}">Completed</span>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="om-empty" th:if="${#lists.isEmpty(recentAppointments)}">No appointments yet.</div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="card om-card">
+                    <div class="om-card-title"><h2>Notifications</h2></div>
+                    <ul class="om-list" th:unless="${notifications.isEmpty()}">
+                        <li th:each="notification : ${notifications}">
+                            <div class="om-primary fw-normal" th:text="${notification.message}">Your appointment on 14 Dec was approved.</div>
+                        </li>
+                    </ul>
+                    <div class="om-empty" th:if="${notifications.isEmpty()}">You're all caught up.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: prescriptions + records -->
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card om-card">
+                    <div class="om-card-title">
+                        <h2>Prescriptions</h2>
+                        <a th:href="@{/patient/medical-history}">View all</a>
+                    </div>
+                    <ul class="om-list" th:unless="${#lists.isEmpty(prescriptions)}">
+                        <li th:each="prescription : ${prescriptions}">
+                            <div>
+                                <div class="om-primary" th:text="${prescription.medicationDetails}">Amoxicillin 500 mg</div>
+                                <div class="om-secondary" th:text="${prescription.dosageInstructions}">1 capsule, 3× daily for 7 days</div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="om-empty" th:if="${#lists.isEmpty(prescriptions)}">No prescriptions.</div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card om-card">
+                    <div class="om-card-title">
+                        <h2>Medical records</h2>
+                        <a th:href="@{/patient/medical-history}">View all</a>
+                    </div>
+                    <ul class="om-list" th:unless="${#lists.isEmpty(medicalRecords)}">
+                        <li th:each="record : ${medicalRecords}">
+                            <div class="om-primary" th:text="${record.diagnosis}">Seasonal allergic rhinitis</div>
+                            <span class="om-meta" th:text="${record.recordDate}">2026-11-20</span>
+                        </li>
+                    </ul>
+                    <div class="om-empty" th:if="${#lists.isEmpty(medicalRecords)}">No records yet.</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<div th:replace="~{dashboard_fragments/footer :: footer}"></div>
+</body>
+</html>

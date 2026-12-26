@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<div th:replace="~{dashboard_fragments/head :: head}"></div>
+<title>My appointments · OptiMed</title>
+<body class="g-sidenav-show bg-gray-100">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2"
+       id="sidenav-main">
+    <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
+</aside>
+
+<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
+    <div th:replace="~{patient/fragments/navbar :: navbar}"></div>
+
+    <div class="om-page">
+        <div class="om-page-head">
+            <div>
+                <h1>My appointments</h1>
+                <p th:text="${appointments.totalElements} + (${appointments.totalElements == 1} ? ' appointment' : ' appointments')">12 appointments</p>
+            </div>
+            <a class="btn btn-primary" th:href="@{/patient/appointments/new}">Book appointment</a>
+        </div>
+
+        <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+        <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
+
+        <div class="card">
+            <!-- Filters (values are kept after searching) -->
+            <form class="om-filters p-3 border-bottom" id="filters" method="get" th:action="@{/patient/appointments}">
+                <input name="size" th:value="${size}" type="hidden">
+                <div class="om-grow">
+                    <label class="om-label" for="doctorName">Doctor</label>
+                    <input class="form-control" id="doctorName" name="doctorName" placeholder="Search by name"
+                           th:value="${param.doctorName}" type="search">
+                </div>
+                <div>
+                    <label class="om-label" for="status">Status</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">All</option>
+                        <option th:each="s : ${ {'BOOKED','CONFIRMED','CANCELED'} }" th:value="${s}"
+                                th:selected="${param.status != null and param.status[0] == s}"
+                                th:text="${#strings.capitalize(#strings.toLowerCase(s))}">Booked</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="om-label" for="startDate">From</label>
+                    <input class="form-control" id="startDate" name="startDate" th:value="${param.startDate}" type="date">
+                </div>
+                <div>
+                    <label class="om-label" for="endDate">To</label>
+                    <input class="form-control" id="endDate" name="endDate" th:value="${param.endDate}" type="date">
+                </div>
+                <div class="om-filter-actions">
+                    <a class="btn btn-light mb-0" th:href="@{/patient/appointments}"
+                       th:if="${param.doctorName != null or param.status != null or param.startDate != null or param.endDate != null}">Clear</a>
+                    <button class="btn btn-primary mb-0" type="submit">Search</button>
+                </div>
+            </form>
+
+            <div class="table-responsive" th:unless="${appointments.empty}">
+                <table class="table mb-0">
+                    <thead>
+                    <tr>
+                        <th>Doctor</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="appointment : ${appointments}">
+                        <td>
+                            <div class="om-person">
+                                <img alt="" class="om-avatar-sm"
+                                     th:src="${appointment.doctor.avatarUrl ?: '/dashboard/img/default.png'}">
+                                <div>
+                                    <div class="om-name" th:text="'Dr. ' + ${appointment.doctor.fullName}">Dr. John Doe</div>
+                                    <div class="om-sub"
+                                         th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(appointment.doctor.specialization, '_', ' ')))}">Cardiology</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td th:text="${#temporals.format(appointment.appointmentDate, 'EEE, d MMM yyyy')}">Mon, 14 Dec 2026</td>
+                        <td th:text="${#temporals.format(appointment.appointmentTime, 'HH:mm')}">09:30</td>
+                        <td>
+                            <span class="badge om-status" th:classappend="${'om-status-' + appointment.status}"
+                                  th:text="${#strings.capitalize(#strings.toLowerCase(appointment.status))}">Confirmed</span>
+                        </td>
+                        <td>
+                            <div class="om-table-actions">
+                                <a class="btn btn-light"
+                                   th:href="@{/patient/appointments/{id}(id=${appointment.id})}">View</a>
+                                <a class="btn btn-light" th:if="${appointment.status.name() == 'CONFIRMED'}"
+                                   th:href="@{/patient/appointments/{id}/reschedule(id=${appointment.id})}">Reschedule</a>
+                                <form method="post" th:if="${appointment.status.name() != 'CANCELED'}"
+                                      th:action="@{/patient/cancel-appointment/{id}(id=${appointment.id})}"
+                                      onsubmit="return confirm('Cancel this appointment?');">
+                                    <button class="btn btn-danger" type="submit">Cancel</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4" th:if="${appointments.empty}">
+                <div class="om-empty">
+                    <div class="fw-semibold mb-1" style="color:var(--om-text)">No appointments found</div>
+                    <span th:if="${param.doctorName != null or param.status != null or param.startDate != null or param.endDate != null}">Try clearing the filters.</span>
+                    <span th:unless="${param.doctorName != null or param.status != null or param.startDate != null or param.endDate != null}">
+                        <a th:href="@{/patient/appointments/new}">Book your first appointment</a>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Pagination: only shown with 2+ pages. The buttons submit the filter form, so filters are kept. -->
+            <nav aria-label="Pages" class="d-flex justify-content-center p-3 border-top" th:if="${totalPages > 1}">
+                <ul class="pagination mb-0">
+                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                        <button aria-label="Previous" class="page-link" form="filters" name="page" type="submit"
+                                th:value="${currentPage - 1}" th:disabled="${currentPage == 0}">&lsaquo;</button>
+                    </li>
+                    <li class="page-item" th:classappend="${i == currentPage} ? 'active'"
+                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                        <button class="page-link" form="filters" name="page" type="submit"
+                                th:value="${i}" th:text="${i + 1}">1</button>
+                    </li>
+                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1} ? 'disabled'">
+                        <button aria-label="Next" class="page-link" form="filters" name="page" type="submit"
+                                th:value="${currentPage + 1}" th:disabled="${currentPage >= totalPages - 1}">&rsaquo;</button>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
+</main>
+<div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
+</body>
+</html>

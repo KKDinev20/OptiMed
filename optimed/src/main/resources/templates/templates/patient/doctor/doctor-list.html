@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <div th:replace="~{dashboard_fragments/head :: head}"></div>
+    <title>Doctors · OptiMed</title>
+</head>
+<body class="g-sidenav-show bg-gray-100">
+<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-radius-lg fixed-start ms-2 bg-white my-2">
+    <div th:replace="~{patient/fragments/sidebar :: sidebar}"></div>
+</aside>
+
+<main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
+    <div th:replace="~{patient/fragments/navbar :: navbar}"></div>
+
+    <div class="om-page">
+        <div class="om-page-head">
+            <div>
+                <h1>Find a doctor</h1>
+                <p th:text="${#lists.size(doctors)} + (${#lists.size(doctors) == 1} ? ' doctor' : ' doctors') + ' available'">12 doctors available</p>
+            </div>
+        </div>
+
+        <form class="card om-filters p-3 mb-3" method="get" th:action="@{/patient/doctor}">
+            <div class="om-grow">
+                <label class="om-label" for="specialization">Specialty</label>
+                <select class="form-select" id="specialization" name="specialization">
+                    <option value="">All specialties</option>
+                    <option th:each="spec : ${specializations}" th:value="${spec}"
+                            th:selected="${param.specialization != null and param.specialization[0] == spec.name()}"
+                            th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(spec, '_', ' ')))}">Cardiology</option>
+                </select>
+            </div>
+            <div>
+                <label class="om-label" for="minReviews">Minimum reviews</label>
+                <input class="form-control" id="minReviews" min="0" name="minReviews" placeholder="Any"
+                       th:value="${param.minReviews}" type="number"/>
+            </div>
+            <div class="om-filter-actions">
+                <a class="btn btn-light mb-0" th:href="@{/patient/doctor}"
+                   th:if="${param.specialization != null or param.minReviews != null}">Clear</a>
+                <button class="btn btn-primary mb-0" type="submit">Filter</button>
+            </div>
+        </form>
+
+        <div class="row g-3" th:unless="${#lists.isEmpty(doctors)}">
+            <div class="col-md-6 col-xl-4" th:each="doctor : ${doctors}">
+                <div class="card om-doc-card">
+                    <div class="om-person">
+                        <img alt="" class="om-avatar-md"
+                             th:src="${doctor.avatarUrl ?: '/dashboard/img/default.png'}">
+                        <div>
+                            <div class="om-name fs-6" th:text="'Dr. ' + ${doctor.fullName}">Dr. John Doe</div>
+                            <div class="om-sub"
+                                 th:text="${#strings.capitalizeWords(#strings.toLowerCase(#strings.replace(doctor.specialization, '_', ' ')))}">Cardiology</div>
+                        </div>
+                    </div>
+
+                    <div class="om-doc-meta">
+                        <span th:text="${doctor.experienceYears} + (${doctor.experienceYears == 1} ? ' year' : ' years') + ' experience'">6 years experience</span>
+                        <div class="om-week" aria-label="Working days"
+                             th:with="days=${#strings.toString(doctor.availableDays)}">
+                            <span th:each="d : ${ {'MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'} }"
+                                  th:classappend="${#strings.contains(days, d)} ? 'on'"
+                                  th:title="${#strings.capitalize(#strings.toLowerCase(d))}"
+                                  th:text="${#strings.substring(d, 0, 1)}">M</span>
+                        </div>
+                    </div>
+
+                    <div class="om-doc-actions">
+                        <a class="btn btn-light btn-sm"
+                           th:href="@{/patient/doctor/{id}(id=${doctor.id})}">View profile</a>
+                        <a class="btn btn-primary btn-sm"
+                           th:href="@{/patient/appointments/new(specialization=${doctor.specialization}, doctorId=${doctor.id})}">Book</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-4" th:if="${#lists.isEmpty(doctors)}">
+            <div class="om-empty">No doctors match these filters.</div>
+        </div>
+    </div>
+
+    <div th:replace="~{dashboard_fragments/footer :: footer}"></div>
+</main>
+
+<div th:replace="~{dashboard_fragments/scripts :: scripts}"></div>
+</body>
+</html>

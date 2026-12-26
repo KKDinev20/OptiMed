@@ -1,12 +1,16 @@
 package com.optimed.exception;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.ConversionNotSupportedException;
+import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -61,4 +65,20 @@ public class GlobalExceptionHandler {
         return "error/error";
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String handleAccessDenied(AccessDeniedException ex, Model model) {
+        logger.warn("Access denied: {}", ex.getMessage());
+        model.addAttribute("error", "You don't have access to this page.");
+        model.addAttribute("errorCode", 403);
+        return "error/error";
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public String handleResponseStatus(ResponseStatusException ex, Model model, HttpServletResponse response) {
+        response.setStatus(ex.getStatusCode().value());
+        model.addAttribute("error", ex.getReason());
+        model.addAttribute("errorCode", ex.getStatusCode().value());
+        return "error/error";
+    }
 }

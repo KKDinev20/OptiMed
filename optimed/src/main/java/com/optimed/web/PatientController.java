@@ -303,24 +303,10 @@ public class PatientController {
 
     @GetMapping("/appointments/{appointmentId}")
     public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model, Principal principal) {
+        Appointment appointment = accessGuard.appointmentForPatient(appointmentId, principal.getName());
         model.addAttribute("currentUserPage", "Appointment details");
-
-        try {
-            Appointment appointment = accessGuard.appointmentForPatient(appointmentId, principal.getName());
-            model.addAttribute("appointment", appointment);
-            return "patient/appointments/appointment-details";
-        } catch (AccessDeniedException e) {
-            // Must not fall into the catch-all below, or a 403 turns into a 500 page.
-            throw e;
-        } catch (NoSuchElementException | ResponseStatusException e) {
-            model.addAttribute("error", "Appointment not found.");
-            model.addAttribute("errorCode", 404);
-            return "error/error";
-        } catch (Exception e) {
-            model.addAttribute("error", "An unexpected error occurred.");
-            model.addAttribute("errorCode", 500);
-            return "error/error";
-        }
+        model.addAttribute("appointment", appointment);
+        return "patient/appointments/appointment-details";
     }
 
     @GetMapping("/medical-history")
