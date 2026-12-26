@@ -159,22 +159,11 @@ public class DoctorController {
 
     @GetMapping("/appointments/{appointmentId}")
     public String getAppointmentDetails(@PathVariable UUID appointmentId, Model model, Authentication authentication) {
+        // Not found (404) and not yours (403) are handled by GlobalExceptionHandler.
+        Appointment appointment = accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
         model.addAttribute("currentUserPage", "Appointment details");
-
-        try {
-            Appointment appointment = accessGuard.appointmentForDoctor(appointmentId, authentication.getName());
-            model.addAttribute("appointment", appointment);
-            return "doctor/appointments/appointment-details";
-        } catch (AccessDeniedException e) {
-            // Must not fall into the catch-all below, or a 403 turns into an error page.
-            throw e;
-        } catch (NoSuchElementException | ResponseStatusException e) {
-            model.addAttribute("error", "Appointment not found.");
-            return "error/error";
-        } catch (Exception e) {
-            model.addAttribute("error", "An unexpected error occurred.");
-            return "error/error";
-        }
+        model.addAttribute("appointment", appointment);
+        return "doctor/appointments/appointment-details";
     }
 
 

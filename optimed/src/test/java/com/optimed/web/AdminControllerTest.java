@@ -129,8 +129,8 @@ class AdminControllerTest {
         when(doctorService.countDoctors()).thenReturn(50L);
         when(patientService.countPatients()).thenReturn(150L);
         when(appointmentService.countAppointments()).thenReturn(200L);
-        when(userService.getRecentUsers()).thenReturn(List.of(new User()));
-        when(appointmentService.getRecentAppointments()).thenReturn(List.of(new Appointment()));
+        when(userService.getRecentUsers()).thenReturn(List.of(user));
+        when(appointmentService.getRecentAppointments()).thenReturn(List.of(appointment));
 
         mockMvc.perform(get("/admin/dashboard"))
                 .andExpect(status().isOk())

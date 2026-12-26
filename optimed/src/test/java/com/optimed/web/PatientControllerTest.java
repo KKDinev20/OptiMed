@@ -20,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.CollectionModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -27,6 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -317,7 +319,7 @@ class PatientControllerTest {
     @WithMockUser(username = "patient1", roles = {"PATIENT"})
     void shouldShowRescheduleForm() throws Exception {
         UUID appointmentId = appointment.getId();
-        when(appointmentService.getAppointmentById(appointmentId)).thenReturn(appointment);
+        when(accessGuard.appointmentForPatient(appointmentId, "patient1")).thenReturn(appointment);
 
         mockMvc.perform(get("/patient/appointments/{appointmentId}/reschedule", appointmentId))
                 .andExpect(status().isOk())
@@ -428,11 +430,11 @@ class PatientControllerTest {
     @WithMockUser(username = "patient1", roles = {"PATIENT"})
     void shouldGetAppointmentDetails() throws Exception {
         UUID appointmentId = appointment.getId();
-        when(appointmentService.getAppointmentById(appointmentId)).thenReturn(appointment);
+        when(accessGuard.appointmentForPatient(appointmentId, "patient1")).thenReturn(appointment);
 
         mockMvc.perform(get("/patient/appointments/{appointmentId}", appointmentId))
                 .andExpect(status().isOk())
-                .andExpect(view().name("doctor/appointments/appointment-details"))
+                .andExpect(view().name("patient/appointments/appointment-details"))
                 .andExpect(model().attribute("appointment", appointment));
     }
 
@@ -440,10 +442,11 @@ class PatientControllerTest {
     @WithMockUser(username = "patient1", roles = {"PATIENT"})
     void shouldHandleAppointmentNotFound() throws Exception {
         UUID appointmentId = UUID.randomUUID();
-        when(appointmentService.getAppointmentById(appointmentId)).thenThrow(new NoSuchElementException());
+        when(accessGuard.appointmentForPatient(appointmentId, "patient1"))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found."));
 
         mockMvc.perform(get("/patient/appointments/{appointmentId}", appointmentId))
-                .andExpect(status().isOk())
+                .andExpect(status().isNotFound())
                 .andExpect(view().name("error/error"))
                 .andExpect(model().attribute("error", "Appointment not found."))
                 .andExpect(model().attribute("errorCode", 404));

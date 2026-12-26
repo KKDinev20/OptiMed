@@ -6,6 +6,7 @@ import com.optimed.dto.RegisterRequest;
 import com.optimed.dto.UserRequest;
 import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.PatientProfile;
+import com.optimed.entity.TimeSlot;
 import com.optimed.entity.User;
 import com.optimed.entity.enums.Gender;
 import com.optimed.entity.enums.Role;
@@ -30,10 +31,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
@@ -98,6 +102,18 @@ public class UserServiceTests {
                 "new@example.com",
                 Role.PATIENT
         );
+
+        doctorRequest = new DoctorRequest();
+        doctorRequest.setFullName("Dr. Smith");
+        doctorRequest.setSpecialization(Specialization.CARDIOLOGY);
+        doctorRequest.setExperienceYears(10);
+        doctorRequest.setEmail("test@example.com");
+        doctorRequest.setGender(Gender.MALE);
+        doctorRequest.setBio("Cardiologist with ten years of experience.");
+        doctorRequest.setAvailableDays(Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY));
+        doctorRequest.setAvailableTimeSlots(List.of(
+                TimeSlot.builder().startTime(LocalTime.of(9, 0)).endTime(LocalTime.of(17, 0)).build()));
+        doctorRequest.setContactInfo("+1234567890");
 
         patientRequest = new PatientRequest(
                 "John Doe",

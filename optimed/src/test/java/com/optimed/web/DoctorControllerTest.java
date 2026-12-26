@@ -13,13 +13,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -85,6 +88,7 @@ class DoctorControllerTest {
                 .patient(patientProfile)
                 .doctor(doctorProfile)
                 .appointmentDate(LocalDate.now().plusDays(2))
+                .appointmentTime(LocalTime.of(10, 0))
                 .build();
     }
 
@@ -175,7 +179,7 @@ class DoctorControllerTest {
     @Test
     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
     void shouldReturnAppointmentDetailsPage() throws Exception {
-        when(appointmentService.getAppointmentById(appointment.getId())).thenReturn(appointment);
+        when(accessGuard.appointmentForDoctor(appointment.getId(), "doctor1")).thenReturn(appointment);
 
         mockMvc.perform(get("/doctor/appointments/{appointmentId}", appointment.getId()))
                 .andExpect(status().isOk())
@@ -188,10 +192,11 @@ class DoctorControllerTest {
     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
     void shouldReturnErrorWhenAppointmentNotFound() throws Exception {
         UUID appointmentId = UUID.randomUUID();
-        when(appointmentService.getAppointmentById(appointmentId)).thenThrow(new NoSuchElementException());
+        when(accessGuard.appointmentForDoctor(appointmentId, "doctor1"))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found."));
 
         mockMvc.perform(get("/doctor/appointments/{appointmentId}", appointmentId))
-                .andExpect(status().isOk())
+                .andExpect(status().isNotFound())
                 .andExpect(view().name("error/error"))
                 .andExpect(model().attribute("error", "Appointment not found."));
     }
@@ -234,6 +239,7 @@ class DoctorControllerTest {
     void shouldViewPatientDetails() throws Exception {
         UUID patientId = patientProfile.getId();
         when(patientService.getPatientById(patientId)).thenReturn(patientProfile);
+        when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
 
         mockMvc.perform(get("/doctor/patient/{id}", patientId))
                 .andExpect(status().isOk())
