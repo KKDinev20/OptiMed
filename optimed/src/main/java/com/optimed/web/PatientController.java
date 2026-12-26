@@ -5,11 +5,15 @@ import com.optimed.dto.AppointmentRequest;
 import com.optimed.dto.DoctorRequest;
 import com.optimed.dto.EditPatientRequest;
 import com.optimed.dto.NotificationRequest;
+import com.optimed.dto.RescheduleRequest;
 import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Specialization;
+import com.optimed.exception.BookingConflictException;
+import com.optimed.exception.NotFoundException;
 import com.optimed.mapper.PatientMapper;
 import com.optimed.service.*;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,6 +28,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -74,59 +80,47 @@ public class PatientController {
 
 
     @PostMapping("/appointments")
-    public String addAppointment(@ModelAttribute AppointmentRequest request,
+    public String addAppointment(@Valid @ModelAttribute AppointmentRequest request,
+                                 BindingResult bindingResult,
                                  Authentication authentication,
                                  Model model,
                                  RedirectAttributes redirectAttributes) {
-        try {
-            Optional<PatientProfile> patient = patientService.getPatientByUsername(authentication.getName());
-
-            if (patient.isEmpty()) {
-                model.addAttribute("error", "Patient not found.");
-                model.addAttribute("specializations", Specialization.values());
-                return "patient/appointments/create";
-            }
-
-            boolean isAvailable = appointmentService.isDoctorAvailable(request.getDoctorId(),
-                    request.getAppointmentDate(),
-                    request.getAppointmentTime());
-
-            if (!isAvailable) {
-                model.addAttribute("error", "Doctor is not available at the selected time.");
-                model.addAttribute("specializations", Specialization.values());
-                if (request.getSpecialization() != null) {
-                    model.addAttribute("doctors", doctorProfileService.findDoctorsBySpecialization(request.getSpecialization()));
-                }
-                return "patient/appointments/create";
-            }
-
-            boolean timeSlotExists = doctorProfileService.doesDoctorHaveTimeSlot(request.getDoctorId(),
-                    request.getAppointmentTime());
-
-            if (!timeSlotExists) {
-                model.addAttribute("error", "The selected time slot does not exist for this doctor.");
-                return "patient/appointments/create";
-            }
-
-            request.setPatientId(patient.get().getId());
-            appointmentService.createAppointment(request);
-
-            redirectAttributes.addFlashAttribute("success", "Appointment created successfully.");
-            return "redirect:/patient/appointments";
-
-        } catch (IllegalArgumentException e) {
-            model.addAttribute("error", "Invalid doctor ID format. Please select a doctor from the dropdown.");
-            model.addAttribute("specializations", Specialization.values());
-            return "patient/appointments/create";
-        } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
-            model.addAttribute("specializations", Specialization.values());
-            return "patient/appointments/create";
-        } catch (Exception e) {
-            model.addAttribute("error", "An error occurred: " + e.getMessage());
-            model.addAttribute("specializations", Specialization.values());
-            return "patient/appointments/create";
+        if (bindingResult.hasErrors()) {
+            return showAppointmentFormWithError(model, request, firstErrorMessage(bindingResult));
         }
+
+        PatientProfile patient = patientService.getPatientByUsername(authentication.getName())
+                .orElseThrow(() -> new NotFoundException("Patient not found."));
+        request.setPatientId(patient.getId());
+
+        // All availability checks live in AppointmentService.createAppointment.
+        try {
+            appointmentService.createAppointment(request);
+        } catch (BookingConflictException | NotFoundException e) {
+            return showAppointmentFormWithError(model, request, e.getMessage());
+        }
+
+        redirectAttributes.addFlashAttribute("success", "Appointment created successfully.");
+        return "redirect:/patient/appointments";
+    }
+
+    private String showAppointmentFormWithError(Model model, AppointmentRequest request, String error) {
+        model.addAttribute("error", error);
+        model.addAttribute("currentUserPage", "Add Appointment");
+        model.addAttribute("specializations", Specialization.values());
+        if (request.getSpecialization() != null) {
+            model.addAttribute("doctors", doctorProfileService.findDoctorsBySpecialization(request.getSpecialization()));
+        }
+        return "patient/appointments/create";
+    }
+
+    /** The message of the first validation error, or a generic one if a value couldn't be converted (e.g. a bad date). */
+    private static String firstErrorMessage(BindingResult bindingResult) {
+        FieldError fieldError = bindingResult.getFieldError();
+        if (fieldError != null && !fieldError.isBindingFailure()) {
+            return fieldError.getDefaultMessage();
+        }
+        return "Please check the form and try again.";
     }
 
     @GetMapping("/dashboard")
@@ -217,7 +211,7 @@ public class PatientController {
     @GetMapping("/settings")
     public String getPatientSettings(Model model, @AuthenticationPrincipal UserDetails userDetails) {
         PatientProfile patientProfile = patientService.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Patient not found"));
+                .orElseThrow(() -> new NotFoundException("Patient not found"));
 
         EditPatientRequest editPatientRequest = PatientMapper.mapToEditPatient(patientProfile);
 
@@ -293,11 +287,20 @@ public class PatientController {
 
     @PostMapping("/appointments/{appointmentId}/reschedule")
     public String rescheduleAppointment(@PathVariable UUID appointmentId,
-                                        @RequestParam("newDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
-                                        @RequestParam("newTime") @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newTime,
-                                        Principal principal) {
-        accessGuard.appointmentForPatient(appointmentId, principal.getName());
-        appointmentService.rescheduleAppointment(appointmentId, newDate, newTime);
+                                        @Valid @ModelAttribute RescheduleRequest reschedule,
+                                        BindingResult bindingResult,
+                                        Principal principal,
+                                        Model model) {
+        Appointment appointment = accessGuard.appointmentForPatient(appointmentId, principal.getName());
+
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("currentUserPage", "Reschedule");
+            model.addAttribute("appointment", appointment);
+            model.addAttribute("error", firstErrorMessage(bindingResult));
+            return "patient/appointments/reschedule-appointment";
+        }
+
+        appointmentService.rescheduleAppointment(appointmentId, reschedule.getNewDate(), reschedule.getNewTime());
         return "redirect:/patient/appointments";
     }
 

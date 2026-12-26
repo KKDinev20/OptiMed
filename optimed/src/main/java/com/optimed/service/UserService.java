@@ -1,5 +1,6 @@
 package com.optimed.service;
 
+import com.optimed.exception.FileStorageException;
 import com.optimed.dto.DoctorRequest;
 import com.optimed.dto.PatientRequest;
 import com.optimed.dto.RegisterRequest;
@@ -178,7 +179,7 @@ public class UserService {
 
             return "/dashboard/img/" + fileName;
         } catch (IOException e) {
-            throw new RuntimeException("Failed to store image file", e);
+            throw new FileStorageException("Failed to store image file", e);
         }
     }
 

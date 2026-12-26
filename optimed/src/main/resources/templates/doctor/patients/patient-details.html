@@ -66,7 +66,6 @@
                 <div class="om-panel-head"><h2>Prescribe medication</h2></div>
                 <form method="post" th:action="@{/doctor/prescription}">
                     <input name="patientId" th:value="${patient.id}" type="hidden"/>
-                    <input name="doctorId" th:value="${doctor.id}" type="hidden"/>
                     <label class="form-label" for="medicationDetails">Medication</label>
                     <input class="form-control mb-3" id="medicationDetails" name="medicationDetails" required type="text"/>
                     <label class="form-label" for="dosageInstructions">Dosage instructions</label>

@@ -179,7 +179,7 @@ class PatientServiceTests {
                 () -> patientService.updatePatientProfile("nonexistent", editRequest)
         );
 
-        assertEquals("Doctor not found", exception.getMessage());
+        assertEquals("Patient not found", exception.getMessage());
         verify(patientRepository).findByUserUsername("nonexistent");
     }
 

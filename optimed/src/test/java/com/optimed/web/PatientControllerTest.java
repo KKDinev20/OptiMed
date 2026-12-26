@@ -8,7 +8,7 @@ import com.optimed.dto.NotificationRequest;
 import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Specialization;
-import com.optimed.exception.AccessDeniedException;
+import com.optimed.exception.BookingConflictException;
 import com.optimed.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +50,9 @@ class PatientControllerTest {
 
     @MockitoBean
     private AppointmentService appointmentService;
+
+    @MockitoBean
+    private AccessGuard accessGuard;
     @MockitoBean
     private DoctorProfileService doctorProfileService;
     @MockitoBean
@@ -128,8 +131,6 @@ class PatientControllerTest {
         request.setSpecialization(Specialization.CARDIOLOGY);
 
         when(patientService.getPatientByUsername("patient1")).thenReturn(Optional.of(patientProfile));
-        when(appointmentService.isDoctorAvailable(doctorId, appointmentDate, appointmentTime)).thenReturn(true);
-        when(doctorProfileService.doesDoctorHaveTimeSlot(doctorId, appointmentTime)).thenReturn(true);
         doNothing().when(appointmentService).createAppointment(any(AppointmentRequest.class));
 
         mockMvc.perform(post("/patient/appointments")
@@ -155,7 +156,8 @@ class PatientControllerTest {
         request.setSpecialization(Specialization.CARDIOLOGY);
 
         when(patientService.getPatientByUsername("patient1")).thenReturn(Optional.of(patientProfile));
-        when(appointmentService.isDoctorAvailable(doctorId, appointmentDate, appointmentTime)).thenReturn(false);
+        doThrow(new BookingConflictException("This doctor is already booked at the selected date and time."))
+                .when(appointmentService).createAppointment(any(AppointmentRequest.class));
 
         List<DoctorProfile> doctors = Collections.singletonList(doctorProfile);
         when(doctorProfileService.findDoctorsBySpecialization(Specialization.CARDIOLOGY)).thenReturn(doctors);
@@ -164,7 +166,7 @@ class PatientControllerTest {
                         .flashAttr("appointmentRequest", request))
                 .andExpect(status().isOk())
                 .andExpect(view().name("patient/appointments/create"))
-                .andExpect(model().attribute("error", "Doctor is not available at the selected time."))
+                .andExpect(model().attribute("error", "This doctor is already booked at the selected date and time."))
                 .andExpect(model().attribute("doctors", doctors));
     }
 
@@ -182,14 +184,47 @@ class PatientControllerTest {
         request.setSpecialization(Specialization.CARDIOLOGY);
 
         when(patientService.getPatientByUsername("patient1")).thenReturn(Optional.of(patientProfile));
-        when(appointmentService.isDoctorAvailable(doctorId, appointmentDate, appointmentTime)).thenReturn(true);
-        when(doctorProfileService.doesDoctorHaveTimeSlot(doctorId, appointmentTime)).thenReturn(false);
+        doThrow(new BookingConflictException("The selected time slot is not available for this doctor."))
+                .when(appointmentService).createAppointment(any(AppointmentRequest.class));
 
         mockMvc.perform(post("/patient/appointments")
                         .flashAttr("appointmentRequest", request))
                 .andExpect(status().isOk())
                 .andExpect(view().name("patient/appointments/create"))
-                .andExpect(model().attribute("error", "The selected time slot does not exist for this doctor."));
+                .andExpect(model().attribute("error", "The selected time slot is not available for this doctor."));
+    }
+
+    @Test
+    @WithMockUser(username = "patient1", roles = {"PATIENT"})
+    void shouldRejectAppointmentInThePast() throws Exception {
+        AppointmentRequest request = new AppointmentRequest();
+        request.setDoctorId(UUID.randomUUID());
+        request.setAppointmentDate(LocalDate.now().minusDays(1));
+        request.setAppointmentTime(LocalTime.of(10, 0));
+
+        mockMvc.perform(post("/patient/appointments")
+                        .flashAttr("appointmentRequest", request))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient/appointments/create"))
+                .andExpect(model().attribute("error", "The appointment date can't be in the past"));
+
+        verify(appointmentService, never()).createAppointment(any());
+    }
+
+    @Test
+    @WithMockUser(username = "patient1", roles = {"PATIENT"})
+    void shouldNotRescheduleIntoThePast() throws Exception {
+        UUID appointmentId = appointment.getId();
+        when(accessGuard.appointmentForPatient(appointmentId, "patient1")).thenReturn(appointment);
+
+        mockMvc.perform(post("/patient/appointments/{appointmentId}/reschedule", appointmentId)
+                        .param("newDate", LocalDate.now().minusDays(1).toString())
+                        .param("newTime", "10:00"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient/appointments/reschedule-appointment"))
+                .andExpect(model().attribute("error", "The new date can't be in the past"));
+
+        verify(appointmentService, never()).rescheduleAppointment(any(), any(), any());
     }
 
     @Test

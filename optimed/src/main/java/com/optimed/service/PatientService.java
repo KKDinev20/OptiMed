@@ -1,5 +1,6 @@
 package com.optimed.service;
 
+import com.optimed.exception.NotFoundException;
 import com.optimed.dto.EditPatientRequest;
 import com.optimed.entity.Appointment;
 import com.optimed.entity.PatientProfile;
@@ -46,7 +47,7 @@ public class PatientService {
 
     public void updatePatientProfile(String username, EditPatientRequest request) {
         PatientProfile patient = patientRepository.findByUserUsername(username)
-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+                .orElseThrow(() -> new NotFoundException("Patient not found"));
 
 
         patient.setFullName(request.getFullName());

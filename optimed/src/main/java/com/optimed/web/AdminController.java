@@ -1,5 +1,6 @@
 package com.optimed.web;
 
+import com.optimed.exception.NotFoundException;
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.DashboardStats;
 import com.optimed.dto.UserRequest;
@@ -144,7 +145,7 @@ public class AdminController {
     public String getSettingsPage(@AuthenticationPrincipal UserDetails userDetails, Model model) {
         String username = userDetails.getUsername();
         User user = userService.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         if (user == null) {
             model.addAttribute("errorMessage", "User not found.");
@@ -174,7 +175,7 @@ public class AdminController {
 
         String username = userDetails.getUsername();
         User user = userService.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         userService.updateUser(user.getId(), userRequest);
 

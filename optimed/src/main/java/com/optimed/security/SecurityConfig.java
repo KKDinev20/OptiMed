@@ -90,15 +90,23 @@ public class SecurityConfig {
     @Bean
     public AuthenticationSuccessHandler customSuccessHandler() {
         return (request, response, authentication) -> {
-            String username = authentication.getName();
-            Optional<User> user = userService.findByUsername(username);
+            Optional<User> found = userService.findByUsername(authentication.getName());
 
-            if (user.isPresent() && !user.get().isEnabled() && user.get().getRole() != Role.ADMIN) {
+            if (found.isEmpty()) {
+                // Authenticated but no matching user row (e.g. deleted mid-login): send back to login.
+                request.getSession().invalidate();
+                response.sendRedirect("/auth/login?error");
+                return;
+            }
+
+            User user = found.get();
+
+            if (!user.isEnabled() && user.getRole() != Role.ADMIN) {
                 response.sendRedirect("/complete-profile");
                 return;
             }
 
-            switch (user.get().getRole()) {
+            switch (user.getRole()) {
                 case ADMIN -> response.sendRedirect("/admin/dashboard");
                 case DOCTOR -> response.sendRedirect("/doctor/dashboard");
                 case PATIENT -> response.sendRedirect("/patient/dashboard");

@@ -1,5 +1,6 @@
 package com.optimed.service;
 
+import com.optimed.exception.NotFoundException;
 import com.optimed.client.NotificationClient;
 import com.optimed.dto.EditDoctorRequest;
 import com.optimed.entity.DoctorProfile;
@@ -33,12 +34,12 @@ public class DoctorService {
     public String getDoctorFullName(String username) {
         return findByUsername(username)
                 .map(DoctorProfile::getFullName)
-                .orElseThrow(() -> new RuntimeException("Doctor not found for username: " + username));
+                .orElseThrow(() -> new NotFoundException("Doctor not found for username: " + username));
     }
 
     public void updateDoctorProfile(String username, EditDoctorRequest request) {
         DoctorProfile doctor = doctorRepository.findByUserUsername(username)
-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
 
         doctor.setFullName(request.getFullName());
         doctor.setSpecialization(request.getSpecialization());

@@ -6,6 +6,8 @@ import com.optimed.entity.Appointment;
 import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.PatientProfile;
 import com.optimed.entity.enums.AppointmentStatus;
+import com.optimed.exception.BookingConflictException;
+import com.optimed.exception.NotFoundException;
 import com.optimed.repository.AppointmentRepository;
 import com.optimed.repository.DoctorRepository;
 import com.optimed.repository.PatientRepository;
@@ -59,53 +61,35 @@ public class AppointmentService {
         );
     }
 
-    public boolean isAppointmentSlotAvailable(UUID doctorId, LocalDate date, LocalTime time) {
-        return appointmentRepository.countByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(
-                doctorId, date, time, AppointmentStatus.CONFIRMED) == 0;
-    }
-
+    /**
+     * Books an appointment after three checks, in this order:
+     * the doctor and patient exist, the time is inside one of the doctor's
+     * time slots, and the doctor has no other (non-cancelled) appointment then.
+     */
     public void createAppointment(AppointmentRequest request) {
-        Optional<DoctorProfile> doctor = doctorRepository.findById(request.getDoctorId());
-        Optional<PatientProfile> patient = patientRepository.findById(request.getPatientId());
+        DoctorProfile doctor = doctorRepository.findById(request.getDoctorId())
+                .orElseThrow(() -> new NotFoundException("Doctor not found."));
+        PatientProfile patient = patientRepository.findById(request.getPatientId())
+                .orElseThrow(() -> new NotFoundException("Patient not found."));
 
-        if (!isAppointmentSlotAvailable(request.getDoctorId(), request.getAppointmentDate(), request.getAppointmentTime())) {
-            throw new RuntimeException("The doctor already has an appointment at this time.");
+        LocalTime time = request.getAppointmentTime();
+        boolean insideWorkingHours = doctor.getAvailableTimeSlots().stream()
+                .anyMatch(slot -> !time.isBefore(slot.getStartTime()) && !time.isAfter(slot.getEndTime()));
+        if (!insideWorkingHours) {
+            throw new BookingConflictException("The selected time slot is not available for this doctor.");
         }
 
-        if (doctor.isEmpty() || patient.isEmpty()) {
-            throw new RuntimeException("Doctor or Patient not found.");
-        }
-
-        DoctorProfile doctorProfile = doctor.get();
-
-        boolean slotExists = doctorProfile.getAvailableTimeSlots().stream()
-                .anyMatch(slot -> !request.getAppointmentTime().isBefore(slot.getStartTime()) &&
-                        !request.getAppointmentTime().isAfter(slot.getEndTime()));
-
-
-        if (!slotExists) {
-            throw new RuntimeException("The selected time slot is not available for this doctor.");
-        }
-
-        boolean doctorBooked = appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTime(
-                request.getDoctorId(), request.getAppointmentDate(), request.getAppointmentTime());
-
-        if (doctorBooked) {
-            throw new RuntimeException("This doctor is already booked at the selected date and time.");
-        }
-
-        boolean patientBooked = appointmentRepository.existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(
-                request.getPatientId(), request.getDoctorId(), request.getAppointmentDate(), request.getAppointmentTime());
-
-        if (patientBooked) {
-            throw new RuntimeException("You have already booked an appointment with this doctor at the selected date and time.");
+        boolean alreadyBooked = appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(
+                doctor.getId(), request.getAppointmentDate(), time, AppointmentStatus.CANCELED);
+        if (alreadyBooked) {
+            throw new BookingConflictException("This doctor is already booked at the selected date and time.");
         }
 
         LocalDateTime cancellationDeadline = LocalDateTime.of(request.getAppointmentDate(), request.getAppointmentTime()).minusHours(24);
 
         Appointment appointment = Appointment.builder()
-                .doctor(doctor.get())
-                .patient(patient.get())
+                .doctor(doctor)
+                .patient(patient)
                 .appointmentDate(request.getAppointmentDate())
                 .appointmentTime(request.getAppointmentTime())
                 .cancellationDeadline(cancellationDeadline)
@@ -125,18 +109,12 @@ public class AppointmentService {
     }
 
 
-    public long getCanceledAppointments() {
-        return appointmentRepository.countByStatus(AppointmentStatus.CANCELED);
+    public long countForDoctor(UUID doctorId, AppointmentStatus status) {
+        return appointmentRepository.countByDoctorIdAndStatus(doctorId, status);
     }
 
-    public long getBookedAppointments() {
-        return appointmentRepository.countByStatus(AppointmentStatus.BOOKED);
-    }
-
-    public long getTodaysAppointments() {
-        return appointmentRepository.countByAppointmentDate(
-                LocalDate.from(Instant.now().atZone(ZoneId.systemDefault()))
-        );
+    public long countTodayForDoctor(UUID doctorId) {
+        return appointmentRepository.countByDoctorIdAndAppointmentDate(doctorId, LocalDate.now());
     }
 
     public void cancelAppointment(UUID appointmentId) {
@@ -178,11 +156,14 @@ public class AppointmentService {
         appointmentRepository.save(appointment);
     }
 
-    public List<Appointment> getUpcomingAppointmentsForMonth() {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+    /** Number of days ahead the doctor dashboard looks for upcoming appointments. */
+    public static final int UPCOMING_DAYS = 7;
 
-
-        return appointmentRepository.findByAppointmentDateBetween(tomorrow, tomorrow);
+    /** The doctor's non-cancelled appointments from today through the next {@link #UPCOMING_DAYS} days. */
+    public List<Appointment> getUpcomingAppointmentsForDoctor(UUID doctorId) {
+        LocalDate today = LocalDate.now();
+        return appointmentRepository.findByDoctorIdAndAppointmentDateBetweenAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
+                doctorId, today, today.plusDays(UPCOMING_DAYS), AppointmentStatus.CANCELED);
     }
 
     public Page<Appointment> searchAppointments(UUID doctorId, AppointmentStatus status, String patientName, LocalDate startDate, LocalDate endDate, Pageable pageable) {
@@ -220,11 +201,6 @@ public class AppointmentService {
 
     public List<PatientProfile> getPatientsByDoctor(UUID doctorId) {
         return appointmentRepository.findPatientsByDoctor(doctorId);
-    }
-
-    public boolean isDoctorAvailable(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime) {
-        List<Appointment> existingAppointments = appointmentRepository.findByDoctorIdAndAppointmentDateAndAppointmentTime(doctorId, appointmentDate, appointmentTime);
-        return existingAppointments.isEmpty();
     }
 
     public Appointment getAppointmentById(UUID appointmentId) {

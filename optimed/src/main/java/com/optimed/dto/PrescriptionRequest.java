@@ -1,6 +1,7 @@
 package com.optimed.dto;
 
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,15 +16,17 @@ import java.util.UUID;
 @Builder
 public class PrescriptionRequest {
 
-    @NotNull
+    @NotNull(message = "Patient is required")
     private UUID patientId;
 
-    @NotNull
+    /** Set by the controller from the logged-in doctor, never taken from the form. */
     private UUID doctorId;
 
     @NotEmpty(message = "Details are required")
+    @Size(max = 255)
     private String medicationDetails;
 
     @NotEmpty(message = "Instructions are required")
+    @Size(max = 255)
     private String dosageInstructions;
 }

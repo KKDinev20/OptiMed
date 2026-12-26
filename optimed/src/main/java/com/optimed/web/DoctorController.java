@@ -6,6 +6,7 @@ import com.optimed.dto.NotificationRequest;
 import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Specialization;
+import com.optimed.exception.NotFoundException;
 import com.optimed.mapper.DoctorMapper;
 import com.optimed.service.*;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -52,27 +54,25 @@ public class DoctorController {
     private final AccessGuard accessGuard;
 
     @GetMapping("/dashboard")
-    public String dashboard(Model model, @PageableDefault(size = 10, sort = "appointmentDate", direction = Sort.Direction.ASC) Pageable pageable) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    public String dashboard(Model model, Principal principal) {
+        DoctorProfile doctor = doctorService.findByUsername(principal.getName())
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
+        UUID doctorId = doctor.getId();
+        String doctorEmail = doctor.getUser().getEmail();
 
-        if (auth != null && auth.getPrincipal() instanceof UserDetails userDetails) {
-            String doctorEmail = userService.findByUsername(userDetails.getUsername()).orElseThrow().getEmail();
-            String doctorName = doctorService.getDoctorFullName(userDetails.getUsername());
-            model.addAttribute("doctor", doctorName);
+        notificationClient.registerDoctorIfNotExists(doctorEmail);
+        CollectionModel<NotificationRequest> notifications = notificationClient.getNotificationsByEmail(doctorEmail);
 
-            notificationClient.registerDoctorIfNotExists(doctorEmail);
-            CollectionModel<NotificationRequest> notifications = notificationClient.getNotificationsByEmail(doctorEmail);
-            model.addAttribute("recentPatients", patientService.getRecentPatients(doctorEmail));
-            model.addAttribute("notifications", notifications);
-        }
+        model.addAttribute("doctor", doctor.getFullName());
+        model.addAttribute("notifications", notifications);
+        model.addAttribute("recentPatients", patientService.getRecentPatients(doctorEmail));
 
-        model.addAttribute("cancelledAppointments", appointmentService.getCanceledAppointments());
-        model.addAttribute("todaysAppointments", appointmentService.getTodaysAppointments());
-        model.addAttribute("bookedAppointments", appointmentService.getBookedAppointments());
-
-        List<Appointment> upcomingAppointments = appointmentService.getUpcomingAppointmentsForMonth();
+        // Every number below is for the logged-in doctor only.
+        model.addAttribute("cancelledAppointments", appointmentService.countForDoctor(doctorId, AppointmentStatus.CANCELED));
+        model.addAttribute("bookedAppointments", appointmentService.countForDoctor(doctorId, AppointmentStatus.BOOKED));
+        model.addAttribute("todaysAppointments", appointmentService.countTodayForDoctor(doctorId));
+        model.addAttribute("upcomingAppointments", appointmentService.getUpcomingAppointmentsForDoctor(doctorId));
         model.addAttribute("currentUserPage", "Dashboard");
-        model.addAttribute("upcomingAppointments", upcomingAppointments);
 
         return "doctor/dashboard";
     }
@@ -181,7 +181,7 @@ public class DoctorController {
     @GetMapping("/settings")
     public String getDoctorSettings(Model model, @AuthenticationPrincipal UserDetails userDetails) {
         DoctorProfile doctorProfile = doctorService.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Doctor not found"));
+                .orElseThrow(() -> new NotFoundException("Doctor not found"));
 
         EditDoctorRequest editDoctorRequest = DoctorMapper.mapToEditDoctorRequest(doctorProfile);
 

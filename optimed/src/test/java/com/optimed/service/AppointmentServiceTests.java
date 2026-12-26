@@ -6,6 +6,8 @@ import com.optimed.entity.*;
 import com.optimed.entity.enums.AppointmentStatus;
 import com.optimed.entity.enums.Role;
 import com.optimed.entity.enums.Specialization;
+import com.optimed.exception.BookingConflictException;
+import com.optimed.exception.NotFoundException;
 import com.optimed.repository.AppointmentRepository;
 import com.optimed.repository.DoctorRepository;
 import com.optimed.repository.PatientRepository;
@@ -132,23 +134,11 @@ class AppointmentServiceTests {
     }
 
     @Test
-    void shouldCheckAppointmentSlotAvailability() {
-        when(appointmentRepository.countByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(
-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime(), AppointmentStatus.CONFIRMED))
-                .thenReturn(0);
-        boolean available = appointmentService.isAppointmentSlotAvailable(doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime());
-        assertThat(available).isTrue();
-    }
-
-    @Test
     void shouldCreateAppointment() {
         when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
         when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
-        when(appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTime(
-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime()))
-                .thenReturn(false);
-        when(appointmentRepository.existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(
-                patientId, doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime()))
+        when(appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(
+                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime(), AppointmentStatus.CANCELED))
                 .thenReturn(false);
         when(appointmentRepository.save(any(Appointment.class))).thenReturn(appointment);
         appointmentService.createAppointment(appointmentRequest);
@@ -159,8 +149,9 @@ class AppointmentServiceTests {
     void shouldThrowWhenDoctorNotFound() {
         when(doctorRepository.findById(doctorId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Doctor or Patient not found.");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Doctor not found.");
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test
@@ -168,8 +159,33 @@ class AppointmentServiceTests {
         when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
         when(patientRepository.findById(patientId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Doctor or Patient not found.");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Patient not found.");
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectTimeOutsideDoctorsWorkingHours() {
+        appointmentRequest.setAppointmentTime(LocalTime.of(18, 0));
+        when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
+        when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
+        assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
+                .isInstanceOf(BookingConflictException.class)
+                .hasMessage("The selected time slot is not available for this doctor.");
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectWhenDoctorAlreadyBooked() {
+        when(doctorRepository.findById(doctorId)).thenReturn(Optional.of(doctor));
+        when(patientRepository.findById(patientId)).thenReturn(Optional.of(patient));
+        when(appointmentRepository.existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(
+                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime(), AppointmentStatus.CANCELED))
+                .thenReturn(true);
+        assertThatThrownBy(() -> appointmentService.createAppointment(appointmentRequest))
+                .isInstanceOf(BookingConflictException.class)
+                .hasMessage("This doctor is already booked at the selected date and time.");
+        verify(appointmentRepository, never()).save(any());
     }
 
     @Test
@@ -235,28 +251,28 @@ class AppointmentServiceTests {
     }
 
     @Test
-    void shouldCountCanceledAppointments() {
-        when(appointmentRepository.countByStatus(AppointmentStatus.CANCELED)).thenReturn(5L);
-        long count = appointmentService.getCanceledAppointments();
+    void shouldCountCanceledAppointmentsForDoctor() {
+        when(appointmentRepository.countByDoctorIdAndStatus(doctorId, AppointmentStatus.CANCELED)).thenReturn(5L);
+        long count = appointmentService.countForDoctor(doctorId, AppointmentStatus.CANCELED);
         assertThat(count).isEqualTo(5L);
-        verify(appointmentRepository).countByStatus(AppointmentStatus.CANCELED);
+        verify(appointmentRepository).countByDoctorIdAndStatus(doctorId, AppointmentStatus.CANCELED);
     }
 
     @Test
-    void shouldCountBookedAppointments() {
-        when(appointmentRepository.countByStatus(AppointmentStatus.BOOKED)).thenReturn(3L);
-        long count = appointmentService.getBookedAppointments();
+    void shouldCountBookedAppointmentsForDoctor() {
+        when(appointmentRepository.countByDoctorIdAndStatus(doctorId, AppointmentStatus.BOOKED)).thenReturn(3L);
+        long count = appointmentService.countForDoctor(doctorId, AppointmentStatus.BOOKED);
         assertThat(count).isEqualTo(3L);
-        verify(appointmentRepository).countByStatus(AppointmentStatus.BOOKED);
+        verify(appointmentRepository).countByDoctorIdAndStatus(doctorId, AppointmentStatus.BOOKED);
     }
 
     @Test
-    void shouldGetTodaysAppointments() {
+    void shouldCountTodaysAppointmentsForDoctor() {
         LocalDate today = LocalDate.now();
-        when(appointmentRepository.countByAppointmentDate(today)).thenReturn(2L);
-        long count = appointmentService.getTodaysAppointments();
+        when(appointmentRepository.countByDoctorIdAndAppointmentDate(doctorId, today)).thenReturn(2L);
+        long count = appointmentService.countTodayForDoctor(doctorId);
         assertThat(count).isEqualTo(2L);
-        verify(appointmentRepository).countByAppointmentDate(today);
+        verify(appointmentRepository).countByDoctorIdAndAppointmentDate(doctorId, today);
     }
 
     @Test
@@ -274,18 +290,6 @@ class AppointmentServiceTests {
         assertThat(patients).hasSize(1);
         assertThat(patients.get(0).getId()).isEqualTo(patientId);
         verify(appointmentRepository).findPatientsByDoctor(doctorId);
-    }
-
-    @Test
-    void shouldCheckDoctorAvailability() {
-        when(appointmentRepository.findByDoctorIdAndAppointmentDateAndAppointmentTime(
-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime()))
-                .thenReturn(Collections.emptyList());
-        boolean available = appointmentService.isDoctorAvailable(
-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime());
-        assertThat(available).isTrue();
-        verify(appointmentRepository).findByDoctorIdAndAppointmentDateAndAppointmentTime(
-                doctorId, appointmentRequest.getAppointmentDate(), appointmentRequest.getAppointmentTime());
     }
 
     @Test
@@ -374,28 +378,24 @@ class AppointmentServiceTests {
     }
 
     @Test
-    void shouldGetUpcomingAppointmentsForMonth() {
-        // Given
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+    void shouldGetUpcomingAppointmentsForDoctor() {
+        LocalDate today = LocalDate.now();
         Appointment upcomingAppointment = Appointment.builder()
                 .id(UUID.randomUUID())
                 .doctor(doctor)
                 .patient(patient)
-                .appointmentDate(tomorrow)
+                .appointmentDate(today.plusDays(1))
                 .appointmentTime(LocalTime.of(10, 0))
                 .status(AppointmentStatus.BOOKED)
                 .build();
 
-        when(appointmentRepository.findByAppointmentDateBetween(eq(tomorrow), eq(tomorrow)))
+        when(appointmentRepository.findByDoctorIdAndAppointmentDateBetweenAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
+                doctorId, today, today.plusDays(AppointmentService.UPCOMING_DAYS), AppointmentStatus.CANCELED))
                 .thenReturn(List.of(upcomingAppointment));
 
-        // When
-        List<Appointment> appointments = appointmentService.getUpcomingAppointmentsForMonth();
+        List<Appointment> appointments = appointmentService.getUpcomingAppointmentsForDoctor(doctorId);
 
-        // Then
-        assertThat(appointments).hasSize(1);
-        assertThat(appointments.get(0)).isEqualTo(upcomingAppointment);
-        verify(appointmentRepository).findByAppointmentDateBetween(eq(tomorrow), eq(tomorrow));
+        assertThat(appointments).containsExactly(upcomingAppointment);
     }
 
     @Test

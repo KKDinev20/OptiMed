@@ -30,9 +30,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             @Param("threshold") LocalDateTime threshold
     );
 
-    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentDate = :date AND a.appointmentTime = :time AND a.status = :status")
-    int countByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatus(UUID doctorId, LocalDate date, LocalTime time, AppointmentStatus status);
-
     Appointment findTopByPatientIdOrderByAppointmentDateAsc(UUID patientId);
 
     List<Appointment> findTop5ByPatientIdOrderByAppointmentDateDesc(UUID patientId);
@@ -74,13 +71,18 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     @Query("SELECT DISTINCT a.patient FROM Appointment a WHERE a.doctor.id = :doctorId")
     List<PatientProfile> findPatientsByDoctor(@Param("doctorId") UUID doctorId);
 
-    List<Appointment> findByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
-
     List<Appointment> findTop5ByDoctorEmailOrderByAppointmentDateDesc(String doctorEmail);
 
-    boolean existsByPatientIdAndDoctorIdAndAppointmentDateAndAppointmentTime(UUID patientId, UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
 
-    boolean existsByDoctorIdAndAppointmentDateAndAppointmentTime(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime);
+    /** True if the doctor already has a non-cancelled appointment at this date and time. */
+    boolean existsByDoctorIdAndAppointmentDateAndAppointmentTimeAndStatusNot(UUID doctorId, LocalDate appointmentDate, LocalTime appointmentTime, AppointmentStatus status);
+
+    long countByDoctorIdAndStatus(UUID doctorId, AppointmentStatus status);
+
+    long countByDoctorIdAndAppointmentDate(UUID doctorId, LocalDate appointmentDate);
+
+    List<Appointment> findByDoctorIdAndAppointmentDateBetweenAndStatusNotOrderByAppointmentDateAscAppointmentTimeAsc(
+            UUID doctorId, LocalDate startDate, LocalDate endDate, AppointmentStatus status);
 
     boolean existsByPatient_IdAndDoctor_User_Username(UUID patientId, String username);
 

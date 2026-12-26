@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.hateoas.CollectionModel;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -56,6 +57,8 @@ class DoctorControllerTest {
     private ReviewService reviewService;
     @MockitoBean
     private NotificationClient notificationClient;
+    @MockitoBean
+    private AccessGuard accessGuard;
 
     private DoctorProfile doctorProfile;
     private PatientProfile patientProfile;
@@ -64,6 +67,7 @@ class DoctorControllerTest {
     @BeforeEach
     void setUp() {
         doctorProfile = DoctorProfile.builder()
+                .id(UUID.randomUUID())
                 .fullName("doctor1")
                 .user(User.builder().email("doctor1@example.com").build())
                 .fullName("Dr. Test")
@@ -87,13 +91,24 @@ class DoctorControllerTest {
     @Test
     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
     void shouldReturnDoctorDashboard() throws Exception {
+        UUID doctorId = doctorProfile.getId();
+        when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
+        when(notificationClient.getNotificationsByEmail("doctor1@example.com")).thenReturn(CollectionModel.empty());
+        when(appointmentService.countForDoctor(doctorId, AppointmentStatus.CANCELED)).thenReturn(1L);
+        when(appointmentService.countForDoctor(doctorId, AppointmentStatus.BOOKED)).thenReturn(4L);
+        when(appointmentService.countTodayForDoctor(doctorId)).thenReturn(2L);
+        when(appointmentService.getUpcomingAppointmentsForDoctor(doctorId)).thenReturn(List.of(appointment));
+
         mockMvc.perform(get("/doctor/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("doctor/dashboard"))
                 .andExpect(model().attribute("doctor", "Dr. Test"))
                 .andExpect(model().attributeExists("recentPatients"))
                 .andExpect(model().attributeExists("notifications"))
-                .andExpect(model().attributeExists("upcomingAppointments"));
+                .andExpect(model().attribute("cancelledAppointments", 1L))
+                .andExpect(model().attribute("bookedAppointments", 4L))
+                .andExpect(model().attribute("todaysAppointments", 2L))
+                .andExpect(model().attribute("upcomingAppointments", List.of(appointment)));
     }
 
     @Test

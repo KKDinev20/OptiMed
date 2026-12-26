@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.ConversionNotSupportedException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -19,6 +20,7 @@ public class GlobalExceptionHandler {
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String handleValidationErrors(MethodArgumentNotValidException ex, Model model) {
         logger.warn("Validation error: {}", ex.getMessage());
 
@@ -30,6 +32,25 @@ public class GlobalExceptionHandler {
 
         model.addAttribute("error", "Validation failed");
         model.addAttribute("errorDetails", errors);
+        model.addAttribute("errorCode", 400);
+        return "error/error";
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String handleNotFound(NotFoundException ex, Model model) {
+        logger.warn("Not found: {}", ex.getMessage());
+        model.addAttribute("error", ex.getMessage());
+        model.addAttribute("errorCode", 404);
+        return "error/error";
+    }
+
+    @ExceptionHandler(BookingConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public String handleBookingConflict(BookingConflictException ex, Model model) {
+        logger.warn("Booking conflict: {}", ex.getMessage());
+        model.addAttribute("error", ex.getMessage());
+        model.addAttribute("errorCode", 409);
         return "error/error";
     }
 
