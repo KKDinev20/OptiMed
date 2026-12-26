@@ -64,7 +64,8 @@ public class DoctorController {
         CollectionModel<NotificationRequest> notifications = notificationClient.getNotificationsByEmail(doctorEmail);
 
         model.addAttribute("doctor", doctor.getFullName());
-        model.addAttribute("notifications", notifications);
+        // The sidebar needs a plain collection (isEmpty, size), not the HATEOAS wrapper.
+        model.addAttribute("notifications", notifications.getContent());
         model.addAttribute("recentPatients", patientService.getRecentPatients(doctorEmail));
 
         // Every number below is for the logged-in doctor only.

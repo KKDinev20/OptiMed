@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpStatus;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -30,6 +31,8 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -132,9 +135,12 @@ class DoctorControllerTest {
                 .status(AppointmentStatus.BOOKED)
                 .patient(PatientProfile.builder().fullName("Test Patient").build())
                 .appointmentDate(LocalDate.now().plusDays(2))
+                .appointmentTime(LocalTime.of(10, 0))
                 .build();
 
         List<Appointment> appointments = List.of(appointment);
+        when(appointmentService.searchAppointments(eq(doctorProfile.getId()), any(), any(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(appointments));
 
         mockMvc.perform(get("/doctor/appointments"))
                 .andExpect(status().isOk())
@@ -204,10 +210,11 @@ class DoctorControllerTest {
     @Test
     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
     void shouldReturnDoctorSettingsPage() throws Exception {
+        // What DoctorMapper builds from doctorProfile: email comes from the user, no avatar set.
         EditDoctorRequest editDoctorRequest = EditDoctorRequest.builder()
                 .fullName("Dr. Test")
                 .specialization(Specialization.CARDIOLOGY)
-                .avatarUrl("/dashboard/img/default.png")
+                .email("doctor1@example.com")
                 .build();
 
         when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
@@ -250,7 +257,15 @@ class DoctorControllerTest {
     @Test
     @WithMockUser(username = "doctor1", roles = {"DOCTOR"})
     void shouldViewDoctorReviews() throws Exception {
-        List<Review> reviews = List.of(new Review());
+        Review review = Review.builder()
+                .id(UUID.randomUUID())
+                .doctor(doctorProfile)
+                .patient(patientProfile)
+                .rating(5)
+                .comment("Very helpful.")
+                .build();
+        List<Review> reviews = List.of(review);
+        when(doctorService.findByUsername("doctor1")).thenReturn(Optional.of(doctorProfile));
         when(reviewService.getDoctorReviews(doctorProfile.getId())).thenReturn(reviews);
 
         mockMvc.perform(get("/doctor/reviews"))
