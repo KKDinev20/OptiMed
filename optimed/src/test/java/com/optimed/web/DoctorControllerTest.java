@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpStatus;
 import org.springframework.hateoas.CollectionModel;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -33,8 +34,7 @@ import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -284,5 +284,44 @@ class DoctorControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/doctor/reviews"))
                 .andExpect(flash().attribute("success", "Review deleted successfully."));
+    }
+
+    @Test
+    @WithMockUser(username = "doctorB", roles = {"DOCTOR"})
+    void approvingAnotherDoctorsAppointment_returns403() throws Exception {
+        UUID appointmentId = appointment.getId();
+        when(accessGuard.appointmentForDoctor(appointmentId, "doctorB"))
+                .thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(post("/doctor/appointments/{appointmentId}/approve", appointmentId))
+                .andExpect(status().isForbidden());
+
+        verify(appointmentService, never()).approveAppointment(any());
+    }
+
+    @Test
+    @WithMockUser(username = "doctorB", roles = {"DOCTOR"})
+    void viewingPatientDoctorDoesNotTreat_returns403() throws Exception {
+        UUID patientId = patientProfile.getId();
+        doThrow(new AccessDeniedException("Not your patient"))
+                .when(accessGuard).requireDoctorTreatsPatient(patientId, "doctorB");
+
+        mockMvc.perform(get("/doctor/patient/{id}", patientId))
+                .andExpect(status().isForbidden());
+
+        verify(medicalRecordService, never()).getRecordsForPatient(any());
+    }
+
+    @Test
+    @WithMockUser(username = "doctorB", roles = {"DOCTOR"})
+    void deletingAnotherDoctorsReview_returns403() throws Exception {
+        UUID reviewId = UUID.randomUUID();
+        when(accessGuard.reviewForDoctor(reviewId, "doctorB"))
+                .thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(post("/doctor/reviews/delete/{reviewId}", reviewId))
+                .andExpect(status().isForbidden());
+
+        verify(reviewService, never()).deleteReview(any());
     }
 }

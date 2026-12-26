@@ -18,6 +18,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -27,10 +28,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -315,8 +319,10 @@ public class UserServiceTests {
     }
 
     @Test
-    void testStoreImage_WithValidImage_ReturnsImageUrl() throws IOException {
+    void testStoreImage_WithValidImage_ReturnsImageUrl(@TempDir Path uploadDir) throws IOException {
         // Given
+        ReflectionTestUtils.setField(userService, "uploadDir", uploadDir.toString());
+
         MultipartFile file = mock(MultipartFile.class);
         when(file.getContentType()).thenReturn("image/jpeg");
         when(file.getOriginalFilename()).thenReturn("test.jpg");
@@ -326,10 +332,10 @@ public class UserServiceTests {
         String result = userService.storeImage(file);
 
         // Then
-        assertThat(result).startsWith("/dashboard/img/");
-        verify(file).getContentType();
-        verify(file).getOriginalFilename();
-        verify(file).getInputStream();
+        // Then
+        assertThat(result).startsWith("/uploads/").endsWith(".jpg");
+        String savedName = result.substring(result.lastIndexOf('/') + 1);
+        assertThat(Files.exists(uploadDir.resolve(savedName))).isTrue();
     }
 
     @Test
@@ -355,6 +361,6 @@ public class UserServiceTests {
         // When & Then
         assertThatThrownBy(() -> userService.storeImage(file))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Only image files are allowed");
+                .hasMessageContaining("Only JPG, PNG, WebP or GIF images are allowed.");
     }
 }

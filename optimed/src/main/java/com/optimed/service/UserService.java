@@ -14,6 +14,7 @@ import com.optimed.repository.PatientRepository;
 import com.optimed.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,13 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -156,31 +156,36 @@ public class UserService {
         userRepository.deleteById(userId);
     }
 
+    private static final Map<String, String> IMAGE_EXTENSIONS = Map.of(
+            "image/jpeg", ".jpg",
+            "image/png", ".png",
+            "image/webp", ".webp",
+            "image/gif", ".gif");
+
+    @Value("${optimed.upload-dir}")
+    private String uploadDir;
+
     public String storeImage(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             return "/dashboard/img/default.png";
         }
 
-        try {
-            String contentType = file.getContentType();
-            if (contentType == null || !contentType.startsWith("image/")) {
-                throw new IllegalArgumentException("Only image files are allowed.");
-            }
+        String contentType = file.getContentType();
+        String extension = contentType == null ? null : IMAGE_EXTENSIONS.get(contentType.toLowerCase(Locale.ROOT));
+        if (extension == null) {
+            throw new IllegalArgumentException("Only JPG, PNG, WebP or GIF images are allowed.");
+        }
 
-            String fileName = UUID.randomUUID() + "-" + file.getOriginalFilename();
-            Path uploadDir = Paths.get("D:/OptiMed/optimed/src/main/resources/static/dashboard/img");
+        String fileName = UUID.randomUUID() + extension;
+        Path directory = Paths.get(uploadDir).toAbsolutePath().normalize();
 
-            if (!Files.exists(uploadDir)) {
-                Files.createDirectories(uploadDir);
-            }
-
-            Path filePath = uploadDir.resolve(fileName);
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            return "/dashboard/img/" + fileName;
+        try (InputStream in = file.getInputStream()) {
+            Files.createDirectories(directory);
+            Files.copy(in, directory.resolve(fileName));
         } catch (IOException e) {
             throw new FileStorageException("Failed to store image file", e);
         }
+        return "/uploads/" + fileName;
     }
 
 }

@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
@@ -469,5 +470,33 @@ class PatientControllerTest {
                 .andExpect(view().name("patient/medical-history"))
                 .andExpect(model().attribute("prescriptions", prescriptions))
                 .andExpect(model().attribute("medicalRecords", records));
+    }
+
+    @Test
+    @WithMockUser(username = "patientB", roles = {"PATIENT"})
+    void cancellingAnotherPatientsAppointment_returns403() throws Exception {
+        UUID appointmentId = appointment.getId();
+        when(accessGuard.appointmentForPatient(appointmentId, "patientB"))
+                .thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(post("/patient/cancel-appointment/{appointmentId}", appointmentId))
+                .andExpect(status().isForbidden());
+
+        verify(appointmentService, never()).cancelAppointment(any());
+    }
+
+    @Test
+    @WithMockUser(username = "patientB", roles = {"PATIENT"})
+    void reschedulingAnotherPatientsAppointment_returns403() throws Exception {
+        UUID appointmentId = appointment.getId();
+        when(accessGuard.appointmentForPatient(appointmentId, "patientB"))
+                .thenThrow(new AccessDeniedException("Access denied"));
+
+        mockMvc.perform(post("/patient/appointments/{appointmentId}/reschedule", appointmentId)
+                        .param("newDate", LocalDate.now().plusDays(3).toString())
+                        .param("newTime", "10:00"))
+                .andExpect(status().isForbidden());
+
+        verify(appointmentService, never()).rescheduleAppointment(any(), any(), any());
     }
 }
