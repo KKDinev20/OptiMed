@@ -1,5 +1,8 @@
 # OptiMed
-
+[![CI](https://github.com/KKDinev20/OptiMed/actions/workflows/ci.yml/badge.svg)](https://github.com/KKDinev20/OptiMed/actions/workflows/ci.yml)
+![Coverage](.github/badges/jacoco.svg)
+![Branch coverage](.github/badges/branches.svg)
+---
 OptiMed is a healthcare management system for patients, doctors and admins. Patients book appointments and see their medical history, doctors manage their schedule, records and prescriptions, and admins oversee users and appointments.
 
 It is made of two Spring Boot services:
