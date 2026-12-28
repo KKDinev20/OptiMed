@@ -2,8 +2,8 @@ package com.optimednotifications.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
-import lombok.*;
 import java.util.*;
+import lombok.*;
 
 @Entity
 @Getter
@@ -12,13 +12,13 @@ import java.util.*;
 @AllArgsConstructor
 @Builder
 public class Recipient {
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private UUID id;
 
-    private String email;
+  private String email;
 
-    @JsonIgnoreProperties("recipient")
-    @OneToMany(mappedBy = "recipient", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Notification> notifications;
+  @JsonIgnoreProperties("recipient")
+  @OneToMany(mappedBy = "recipient", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<Notification> notifications;
 }
