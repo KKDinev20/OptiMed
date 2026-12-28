@@ -1,11 +1,17 @@
 package com.optimed.web;
 
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.optimed.TestSecurityConfig;
 import com.optimed.dto.DoctorRequest;
 import com.optimed.dto.PatientRequest;
 import com.optimed.entity.User;
 import com.optimed.entity.enums.Role;
 import com.optimed.service.UserService;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,95 +24,101 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Optional;
-
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 @WebMvcTest(ProfileCompletionController.class)
 @ExtendWith(SpringExtension.class)
 @Import(TestSecurityConfig.class)
 class ProfileCompletionControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+  @Autowired private MockMvc mockMvc;
 
-    @MockitoBean
-    private UserService userService;
+  @MockitoBean private UserService userService;
 
-    private User doctorUser;
-    private User patientUser;
+  private User doctorUser;
+  private User patientUser;
 
-    @BeforeEach
-    void setUp() {
-        doctorUser = new User();
-        doctorUser.setUsername("doctorUser");
-        doctorUser.setRole(Role.DOCTOR);
+  @BeforeEach
+  void setUp() {
+    doctorUser = new User();
+    doctorUser.setUsername("doctorUser");
+    doctorUser.setRole(Role.DOCTOR);
 
-        patientUser = new User();
-        patientUser.setUsername("patientUser");
-        patientUser.setRole(Role.PATIENT);
-    }
+    patientUser = new User();
+    patientUser.setUsername("patientUser");
+    patientUser.setRole(Role.PATIENT);
+  }
 
-    @Test
-    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
-    void shouldShowDoctorProfileForm() throws Exception {
-        when(userService.findByUsername("doctorUser")).thenReturn(Optional.of(doctorUser));
+  @Test
+  @WithMockUser(
+      username = "doctorUser",
+      roles = {"DOCTOR"})
+  void shouldShowDoctorProfileForm() throws Exception {
+    when(userService.findByUsername("doctorUser")).thenReturn(Optional.of(doctorUser));
 
-        mockMvc.perform(get("/complete-profile"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("doctor/complete-profile"))
-                .andExpect(model().attributeExists("doctorRequest"));
-    }
+    mockMvc
+        .perform(get("/complete-profile"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("doctor/complete-profile"))
+        .andExpect(model().attributeExists("doctorRequest"));
+  }
 
-    @Test
-    @WithMockUser(username = "patientUser", roles = {"PATIENT"})
-    void shouldShowPatientProfileForm() throws Exception {
-        when(userService.findByUsername("patientUser")).thenReturn(Optional.of(patientUser));
+  @Test
+  @WithMockUser(
+      username = "patientUser",
+      roles = {"PATIENT"})
+  void shouldShowPatientProfileForm() throws Exception {
+    when(userService.findByUsername("patientUser")).thenReturn(Optional.of(patientUser));
 
-        mockMvc.perform(get("/complete-profile"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("patient/complete-profile"))
-                .andExpect(model().attributeExists("patientRequest"));
-    }
+    mockMvc
+        .perform(get("/complete-profile"))
+        .andExpect(status().isOk())
+        .andExpect(view().name("patient/complete-profile"))
+        .andExpect(model().attributeExists("patientRequest"));
+  }
 
-    @Test
-    @WithMockUser(username = "doctorUser", roles = {"DOCTOR"})
-    void shouldCompleteDoctorProfile() throws Exception {
-        MultipartFile mockFile = mock(MultipartFile.class);
-        when(mockFile.isEmpty()).thenReturn(false);
-        when(userService.storeImage(any(MultipartFile.class))).thenReturn("/images/uploaded.png");
+  @Test
+  @WithMockUser(
+      username = "doctorUser",
+      roles = {"DOCTOR"})
+  void shouldCompleteDoctorProfile() throws Exception {
+    MultipartFile mockFile = mock(MultipartFile.class);
+    when(mockFile.isEmpty()).thenReturn(false);
+    when(userService.storeImage(any(MultipartFile.class))).thenReturn("/images/uploaded.png");
 
-        doNothing().when(userService).completeDoctorProfile(anyString(), any(DoctorRequest.class));
+    doNothing().when(userService).completeDoctorProfile(anyString(), any(DoctorRequest.class));
 
-        mockMvc.perform(multipart("/complete-profile/doctor")
-                        .file("avatarFile", "fake-image-data".getBytes())
-                        .param("name", "Dr. John Doe")
-                        .param("specialty", "Cardiology"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/doctor/dashboard"));
+    mockMvc
+        .perform(
+            multipart("/complete-profile/doctor")
+                .file("avatarFile", "fake-image-data".getBytes())
+                .param("name", "Dr. John Doe")
+                .param("specialty", "Cardiology"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/doctor/dashboard"));
 
-        verify(userService, times(1)).completeDoctorProfile(eq("doctorUser"), any(DoctorRequest.class));
-    }
+    verify(userService, times(1)).completeDoctorProfile(eq("doctorUser"), any(DoctorRequest.class));
+  }
 
-    @Test
-    @WithMockUser(username = "patientUser", roles = {"PATIENT"})
-    void shouldCompletePatientProfile() throws Exception {
-        MultipartFile mockFile = mock(MultipartFile.class);
-        when(mockFile.isEmpty()).thenReturn(false);
-        when(userService.storeImage(any(MultipartFile.class))).thenReturn("/images/uploaded.png");
+  @Test
+  @WithMockUser(
+      username = "patientUser",
+      roles = {"PATIENT"})
+  void shouldCompletePatientProfile() throws Exception {
+    MultipartFile mockFile = mock(MultipartFile.class);
+    when(mockFile.isEmpty()).thenReturn(false);
+    when(userService.storeImage(any(MultipartFile.class))).thenReturn("/images/uploaded.png");
 
-        doNothing().when(userService).completePatientProfile(anyString(), any(PatientRequest.class));
+    doNothing().when(userService).completePatientProfile(anyString(), any(PatientRequest.class));
 
-        mockMvc.perform(multipart("/complete-profile/patient")
-                        .file("avatarFile", "fake-image-data".getBytes())
-                        .param("name", "John Doe")
-                        .param("age", "30"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/patient/dashboard"));
+    mockMvc
+        .perform(
+            multipart("/complete-profile/patient")
+                .file("avatarFile", "fake-image-data".getBytes())
+                .param("name", "John Doe")
+                .param("age", "30"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/patient/dashboard"));
 
-        verify(userService, times(1)).completePatientProfile(eq("patientUser"), any(PatientRequest.class));
-    }
+    verify(userService, times(1))
+        .completePatientProfile(eq("patientUser"), any(PatientRequest.class));
+  }
 }

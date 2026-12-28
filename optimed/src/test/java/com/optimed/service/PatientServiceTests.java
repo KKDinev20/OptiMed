@@ -1,14 +1,21 @@
 package com.optimed.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import com.optimed.dto.EditPatientRequest;
 import com.optimed.entity.Appointment;
 import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.PatientProfile;
 import com.optimed.entity.User;
 import com.optimed.entity.enums.Specialization;
+import com.optimed.exception.NotFoundException;
 import com.optimed.repository.AppointmentRepository;
 import com.optimed.repository.PatientRepository;
-import jakarta.persistence.EntityNotFoundException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,180 +25,159 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class PatientServiceTests {
-    @Mock
-    private PatientRepository patientRepository;
+  @Mock private PatientRepository patientRepository;
 
-    @Mock
-    private AppointmentRepository appointmentRepository;
+  @Mock private AppointmentRepository appointmentRepository;
 
-    @InjectMocks
-    private PatientService patientService;
+  @InjectMocks private PatientService patientService;
 
-    private User user;
-    private PatientProfile patient;
-    private DoctorProfile doctor;
-    private EditPatientRequest editRequest;
-    private List<Appointment> appointments;
+  private User user;
+  private PatientProfile patient;
+  private DoctorProfile doctor;
+  private EditPatientRequest editRequest;
+  private List<Appointment> appointments;
 
-    @BeforeEach
-    void setUp() {
-        user = User.builder()
+  @BeforeEach
+  void setUp() {
+    user =
+        User.builder().id(UUID.randomUUID()).username("testuser").email("test@example.com").build();
+
+    doctor =
+        DoctorProfile.builder()
+            .id(UUID.randomUUID())
+            .fullName("Dr. Smith")
+            .specialization(Specialization.CARDIOLOGY)
+            .email("doc@example.com")
+            .build();
+
+    patient =
+        PatientProfile.builder()
+            .id(UUID.randomUUID())
+            .user(user)
+            .fullName("Test Patient")
+            .address("Test Address")
+            .phoneNumber("123-456-7890")
+            .dateOfBirth(LocalDate.now().minusYears(30))
+            .medicalHistory("No known conditions")
+            .email("patient@example.com")
+            .build();
+
+    editRequest =
+        EditPatientRequest.builder()
+            .fullName("Updated Patient")
+            .address("Updated Address")
+            .phoneNumber("098-765-4321")
+            .dateOfBirth(LocalDate.now().minusYears(30))
+            .medicalHistory("Updated medical history")
+            .email("updated@example.com")
+            .avatarUrl("new-avatar-url")
+            .build();
+
+    appointments =
+        List.of(
+            Appointment.builder()
                 .id(UUID.randomUUID())
-                .username("testuser")
-                .email("test@example.com")
-                .build();
+                .patient(patient)
+                .doctor(doctor)
+                .appointmentDate(LocalDate.now())
+                .build());
+  }
 
-        doctor = DoctorProfile.builder()
-                .id(UUID.randomUUID())
-                .fullName("Dr. Smith")
-                .specialization(Specialization.CARDIOLOGY)
-                .email("doc@example.com")
-                .build();
+  @Test
+  void shouldCountPatients() {
+    when(patientRepository.count()).thenReturn(100L);
 
-        patient = PatientProfile.builder()
-                .id(UUID.randomUUID())
-                .user(user)
-                .fullName("Test Patient")
-                .address("Test Address")
-                .phoneNumber("123-456-7890")
-                .dateOfBirth(LocalDate.now().minusYears(30))
-                .medicalHistory("No known conditions")
-                .email("patient@example.com")
-                .build();
+    long count = patientService.countPatients();
 
-        editRequest = EditPatientRequest.builder()
-                .fullName("Updated Patient")
-                .address("Updated Address")
-                .phoneNumber("098-765-4321")
-                .dateOfBirth(LocalDate.now().minusYears(30))
-                .medicalHistory("Updated medical history")
-                .email("updated@example.com")
-                .avatarUrl("new-avatar-url")
-                .build();
+    assertEquals(100L, count);
+    verify(patientRepository).count();
+  }
 
-        appointments = List.of(
-                Appointment.builder()
-                        .id(UUID.randomUUID())
-                        .patient(patient)
-                        .doctor(doctor)
-                        .appointmentDate(LocalDate.now())
-                        .build()
-        );
-    }
+  @Test
+  void getByUsername_returnsPatient() {
+    when(patientRepository.findByUserUsername("testuser")).thenReturn(Optional.of(patientProfile));
 
-    @Test
-    void shouldCountPatients() {
-        when(patientRepository.count()).thenReturn(100L);
+    PatientProfile result = patientService.getByUsername("testuser");
 
-        long count = patientService.countPatients();
+    assertEquals(patientProfile, result);
+    verify(patientRepository).findByUserUsername("testuser");
+  }
 
-        assertEquals(100L, count);
-        verify(patientRepository).count();
-    }
+  @Test
+  void getByUsername_throwsNotFoundWhenMissing() {
+    when(patientRepository.findByUserUsername("nobody")).thenReturn(Optional.empty());
 
-    @Test
-    void shouldGetPatientByUsername() {
-        when(patientRepository.findByUserUsername("testuser"))
-                .thenReturn(Optional.of(patient));
+    assertThrows(NotFoundException.class, () -> patientService.getByUsername("nobody"));
+  }
 
-        Optional<PatientProfile> result = patientService.getPatientByUsername("testuser");
+  @Test
+  void shouldGetPatientById() {
+    when(patientRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
 
-        assertTrue(result.isPresent());
-        assertEquals(patient, result.get());
-        verify(patientRepository).findByUserUsername("testuser");
-    }
+    PatientProfile result = patientService.getPatientById(patient.getId());
 
-    @Test
-    void shouldFindByUser() {
-        when(patientRepository.findByUser(user))
-                .thenReturn(Optional.of(patient));
+    assertEquals(patient, result);
+    verify(patientRepository).findById(patient.getId());
+  }
 
-        Optional<PatientProfile> result = patientService.findByUser(user);
+  @Test
+  void shouldThrowNotFoundExceptionWhenPatientNotFound() {
+    when(patientRepository.findById(UUID.randomUUID())).thenReturn(Optional.empty());
 
-        assertTrue(result.isPresent());
-        assertEquals(patient, result.get());
-        verify(patientRepository).findByUser(user);
-    }
+    NotFoundException exception =
+        assertThrows(
+            NotFoundException.class, () -> patientService.getPatientById(UUID.randomUUID()));
 
-    @Test
-    void shouldGetPatientById() {
-        when(patientRepository.findById(patient.getId()))
-                .thenReturn(Optional.of(patient));
+    assertEquals("Patient not found", exception.getMessage());
+    verify(patientRepository).findById(any(UUID.class));
+  }
 
-        PatientProfile result = patientService.getPatientById(patient.getId());
+  @Test
+  void shouldUpdatePatientProfile() {
+    when(patientRepository.findByUserUsername("testuser")).thenReturn(Optional.of(patient));
 
-        assertEquals(patient, result);
-        verify(patientRepository).findById(patient.getId());
-    }
+    patientService.updatePatientProfile("testuser", editRequest);
 
-    @Test
-    void shouldThrowEntityNotFoundExceptionWhenPatientNotFound() {
-        when(patientRepository.findById(UUID.randomUUID()))
-                .thenReturn(Optional.empty());
+    verify(patientRepository).findByUserUsername("testuser");
+    verify(patientRepository).save(any(PatientProfile.class));
 
-        EntityNotFoundException exception = assertThrows(
-                EntityNotFoundException.class,
-                () -> patientService.getPatientById(UUID.randomUUID())
-        );
+    // Verify updated fields
+    assertEquals(editRequest.getFullName(), patient.getFullName());
+    assertEquals(editRequest.getAddress(), patient.getAddress());
+    assertEquals(editRequest.getPhoneNumber(), patient.getPhoneNumber());
+    assertEquals(editRequest.getDateOfBirth(), patient.getDateOfBirth());
+    assertEquals(editRequest.getMedicalHistory(), patient.getMedicalHistory());
+    assertEquals(editRequest.getEmail(), patient.getEmail());
+    assertEquals(editRequest.getAvatarUrl(), patient.getAvatarUrl());
+  }
 
-        assertEquals("Patient not found", exception.getMessage());
-        verify(patientRepository).findById(any(UUID.class));
-    }
+  @Test
+  void shouldThrowRuntimeExceptionWhenUpdatingNonExistentPatient() {
+    when(patientRepository.findByUserUsername("nonexistent")).thenReturn(Optional.empty());
 
-    @Test
-    void shouldUpdatePatientProfile() {
-        when(patientRepository.findByUserUsername("testuser"))
-                .thenReturn(Optional.of(patient));
+    RuntimeException exception =
+        assertThrows(
+            RuntimeException.class,
+            () -> patientService.updatePatientProfile("nonexistent", editRequest));
 
-        patientService.updatePatientProfile("testuser", editRequest);
+    assertEquals("Patient not found", exception.getMessage());
+    verify(patientRepository).findByUserUsername("nonexistent");
+  }
 
-        verify(patientRepository).findByUserUsername("testuser");
-        verify(patientRepository).save(any(PatientProfile.class));
+  @Test
+  void shouldGetRecentPatients() {
+    when(appointmentRepository.findTop5ByDoctorEmailOrderByAppointmentDateDesc(
+            "doctor@example.com"))
+        .thenReturn(appointments);
 
-        // Verify updated fields
-        assertEquals(editRequest.getFullName(), patient.getFullName());
-        assertEquals(editRequest.getAddress(), patient.getAddress());
-        assertEquals(editRequest.getPhoneNumber(), patient.getPhoneNumber());
-        assertEquals(editRequest.getDateOfBirth(), patient.getDateOfBirth());
-        assertEquals(editRequest.getMedicalHistory(), patient.getMedicalHistory());
-        assertEquals(editRequest.getEmail(), patient.getEmail());
-        assertEquals(editRequest.getAvatarUrl(), patient.getAvatarUrl());
-    }
+    List<PatientProfile> recentPatients = patientService.getRecentPatients("doctor@example.com");
 
-    @Test
-    void shouldThrowRuntimeExceptionWhenUpdatingNonExistentPatient() {
-        when(patientRepository.findByUserUsername("nonexistent"))
-                .thenReturn(Optional.empty());
-
-        RuntimeException exception = assertThrows(
-                RuntimeException.class,
-                () -> patientService.updatePatientProfile("nonexistent", editRequest)
-        );
-
-        assertEquals("Patient not found", exception.getMessage());
-        verify(patientRepository).findByUserUsername("nonexistent");
-    }
-
-    @Test
-    void shouldGetRecentPatients() {
-        when(appointmentRepository.findTop5ByDoctorEmailOrderByAppointmentDateDesc("doctor@example.com"))
-                .thenReturn(appointments);
-
-        List<PatientProfile> recentPatients = patientService.getRecentPatients("doctor@example.com");
-
-        assertEquals(1, recentPatients.size());
-        assertEquals(patient, recentPatients.get(0));
-        verify(appointmentRepository).findTop5ByDoctorEmailOrderByAppointmentDateDesc("doctor@example.com");
-    }
+    assertEquals(1, recentPatients.size());
+    assertEquals(patient, recentPatients.get(0));
+    verify(appointmentRepository)
+        .findTop5ByDoctorEmailOrderByAppointmentDateDesc("doctor@example.com");
+  }
 }

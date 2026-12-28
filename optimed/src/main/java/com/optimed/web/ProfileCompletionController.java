@@ -17,53 +17,52 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/complete-profile")
 @RequiredArgsConstructor
 public class ProfileCompletionController {
-    private final UserService userService;
+  private final UserService userService;
 
-    @GetMapping
-    public String showProfileForm(@AuthenticationPrincipal UserDetails userDetails, Model model) {
-        User user = userService.findByUsername(userDetails.getUsername()).orElseThrow();
+  @GetMapping
+  public String showProfileForm(@AuthenticationPrincipal UserDetails userDetails, Model model) {
+    User user = userService.findByUsername(userDetails.getUsername()).orElseThrow();
 
-        if (user.getRole().equals(Role.DOCTOR)) {
-            model.addAttribute("doctorRequest", new DoctorRequest());
-            return "doctor/complete-profile";
-        } else {
-            model.addAttribute("patientRequest", new PatientRequest());
-            return "patient/complete-profile";
-        }
+    if (user.getRole().equals(Role.DOCTOR)) {
+      model.addAttribute("doctorRequest", new DoctorRequest());
+      return "doctor/complete-profile";
+    } else {
+      model.addAttribute("patientRequest", new PatientRequest());
+      return "patient/complete-profile";
+    }
+  }
+
+  @PostMapping("/doctor")
+  public String completeDoctorProfile(
+      @ModelAttribute DoctorRequest doctorRequest,
+      @RequestParam(value = "avatarFile", required = false) MultipartFile avatarFile,
+      @AuthenticationPrincipal UserDetails userDetails) {
+
+    if (avatarFile != null && !avatarFile.isEmpty()) {
+      String imageUrl = userService.storeImage(avatarFile);
+      doctorRequest.setAvatarUrl(imageUrl);
+    } else {
+      doctorRequest.setAvatarUrl("/dashboard/img/default.png");
     }
 
-    @PostMapping("/doctor")
-    public String completeDoctorProfile(
-            @ModelAttribute DoctorRequest doctorRequest,
-            @RequestParam(value = "avatarFile", required = false) MultipartFile avatarFile,
-            @AuthenticationPrincipal UserDetails userDetails) {
+    userService.completeDoctorProfile(userDetails.getUsername(), doctorRequest);
+    return "redirect:/doctor/dashboard";
+  }
 
-        if (avatarFile != null && !avatarFile.isEmpty()) {
-            String imageUrl = userService.storeImage(avatarFile);
-            doctorRequest.setAvatarUrl(imageUrl);
-        } else {
-            doctorRequest.setAvatarUrl("/dashboard/img/default.png");
-        }
+  @PostMapping("/patient")
+  public String completePatientProfile(
+      @ModelAttribute PatientRequest patientRequest,
+      @RequestParam(value = "avatarFile", required = false) MultipartFile avatarFile,
+      @AuthenticationPrincipal UserDetails userDetails) {
 
-        userService.completeDoctorProfile(userDetails.getUsername(), doctorRequest);
-        return "redirect:/doctor/dashboard";
+    if (avatarFile != null && !avatarFile.isEmpty()) {
+      String imageUrl = userService.storeImage(avatarFile);
+      patientRequest.setAvatarUrl(imageUrl);
+    } else {
+      patientRequest.setAvatarUrl("/dashboard/img/default.png");
     }
 
-
-    @PostMapping("/patient")
-    public String completePatientProfile(
-            @ModelAttribute PatientRequest patientRequest,
-            @RequestParam(value = "avatarFile", required = false) MultipartFile avatarFile,
-            @AuthenticationPrincipal UserDetails userDetails) {
-
-        if (avatarFile != null && !avatarFile.isEmpty()) {
-            String imageUrl = userService.storeImage(avatarFile);
-            patientRequest.setAvatarUrl(imageUrl);
-        } else {
-            patientRequest.setAvatarUrl("/dashboard/img/default.png");
-        }
-
-        userService.completePatientProfile(userDetails.getUsername(), patientRequest);
-        return "redirect:/patient/dashboard";
-    }
+    userService.completePatientProfile(userDetails.getUsername(), patientRequest);
+    return "redirect:/patient/dashboard";
+  }
 }

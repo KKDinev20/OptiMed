@@ -1,10 +1,9 @@
 package com.optimed.dto;
 
 import jakarta.validation.constraints.Email;
-import lombok.*;
-
 import java.time.LocalDateTime;
 import java.util.UUID;
+import lombok.*;
 
 @Data
 @Getter
@@ -13,12 +12,11 @@ import java.util.UUID;
 @NoArgsConstructor
 @Builder
 public class NotificationRequest {
-    private UUID id;
+  private UUID id;
 
-    @Email
-    private String email;
+  @Email private String email;
 
-    private String message;
-    private LocalDateTime createdAt;
-    private boolean isRead;
+  private String message;
+  private LocalDateTime createdAt;
+  private boolean isRead;
 }

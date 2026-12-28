@@ -1,9 +1,8 @@
 package com.optimed.entity;
 
 import jakarta.persistence.Embeddable;
-import lombok.*;
-
 import java.time.LocalTime;
+import lombok.*;
 
 @Embeddable
 @Getter
@@ -12,6 +11,6 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @Builder
 public class TimeSlot {
-    private LocalTime startTime;
-    private LocalTime endTime;
+  private LocalTime startTime;
+  private LocalTime endTime;
 }
