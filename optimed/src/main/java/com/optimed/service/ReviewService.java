@@ -4,10 +4,10 @@ import com.optimed.dto.ReviewRequest;
 import com.optimed.entity.DoctorProfile;
 import com.optimed.entity.PatientProfile;
 import com.optimed.entity.Review;
+import com.optimed.exception.NotFoundException;
 import com.optimed.repository.DoctorRepository;
 import com.optimed.repository.PatientRepository;
 import com.optimed.repository.ReviewRepository;
-import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,16 +22,17 @@ public class ReviewService {
   private final DoctorRepository doctorRepository;
   private final PatientRepository patientRepository;
 
-  public void leaveReview(ReviewRequest request) {
+  /** Saves a review by the patient with this username. */
+  public void leaveReview(ReviewRequest request, String patientUsername) {
     DoctorProfile doctor =
         doctorRepository
             .findById(request.getDoctorId())
-            .orElseThrow(() -> new EntityNotFoundException("Doctor not found"));
+            .orElseThrow(() -> new NotFoundException("Doctor not found"));
 
     PatientProfile patient =
         patientRepository
-            .findById(request.getPatientId())
-            .orElseThrow(() -> new EntityNotFoundException("Patient not found"));
+            .findByUserUsername(patientUsername)
+            .orElseThrow(() -> new NotFoundException("Patient not found"));
 
     Review review =
         Review.builder()

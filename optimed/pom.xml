@@ -8,23 +8,31 @@
         <version>3.4.2</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com</groupId>
+    <groupId>com.kkdinev</groupId>
     <artifactId>optimed</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>optimed</name>
-    <description>optimed</description>
-    <url/>
+    <name>OptiMed</name>
+    <description>Healthcare management web app: appointments, medical records, prescriptions and reviews for patients, doctors and admins.</description>
+    <url>https://github.com/KKDinev20/OptiMed</url>
+
     <licenses>
-        <license/>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+        </license>
     </licenses>
+
     <developers>
-        <developer/>
+        <developer>
+            <name>Konstantin Dinev</name>
+            <url>https://github.com/KKDinev20</url>
+        </developer>
     </developers>
+
     <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
+        <connection>scm:git:https://github.com/KKDinev20/OptiMed.git</connection>
+        <developerConnection>scm:git:git@github.com:KKDinev20/OptiMed.git</developerConnection>
+        <url>https://github.com/KKDinev20/OptiMed</url>
     </scm>
     <properties>
         <java.version>17</java.version>
@@ -49,7 +57,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.36</version>
+            <version>1.18.40</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

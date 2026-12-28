@@ -58,7 +58,6 @@
                     <div class="om-panel-head"><h2>Write a review</h2></div>
                     <form method="post" th:action="@{/reviews}">
                         <input name="doctorId" th:value="${doctor.id}" type="hidden"/>
-                        <input name="patientId" th:value="${patient.id}" type="hidden"/>
                         <label class="form-label" for="rating">Rating</label>
                         <select class="form-select mb-3" id="rating" name="rating" required>
                             <option value="5">5, excellent</option>

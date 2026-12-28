@@ -49,7 +49,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-
 @Controller
 @RequestMapping("/patient")
 @PreAuthorize("hasRole('PATIENT')")
@@ -291,7 +290,6 @@ public class PatientController {
     model.addAttribute("currentUserPage", "Reschedule");
     return "patient/appointments/reschedule-appointment";
   }
-
 
   private static String firstErrorMessage(BindingResult bindingResult) {
     FieldError fieldError = bindingResult.getFieldError();

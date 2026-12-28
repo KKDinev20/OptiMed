@@ -98,11 +98,11 @@ class PatientServiceTests {
 
   @Test
   void getByUsername_returnsPatient() {
-    when(patientRepository.findByUserUsername("testuser")).thenReturn(Optional.of(patientProfile));
+    when(patientRepository.findByUserUsername("testuser")).thenReturn(Optional.of(patient));
 
     PatientProfile result = patientService.getByUsername("testuser");
 
-    assertEquals(patientProfile, result);
+    assertEquals(patient, result);
     verify(patientRepository).findByUserUsername("testuser");
   }
 
